@@ -38,7 +38,7 @@ export const ru = {
 
   /** Названия и описания игр по id из реестра shared. Нет перевода — берётся title из реестра. */
   games: {
-    'dice-high': { title: 'Бросок кубика', hint: 'Каждый бросает кубик, у кого больше — тот выиграл' },
+    ludo: { title: 'Лудо', hint: 'Деревянная доска с лошадками: проведите всех четырёх до центра' },
     perudo: { title: 'Перудо', hint: 'Кубики под стаканом, ставки на весь стол и «Не верю!»' },
     'crown-anchor': {
       title: 'Корона и Якорь',
@@ -270,9 +270,10 @@ export const ru = {
     },
     bettingTitle: 'Ставки на символы',
     bettingSoloTitle: 'Сделайте ставку',
-    bettingSoloHint: 'Выберите символы на поле ниже',
     lockedCount: (done: number, total: number) => `Готово: ${done} из ${total}`,
     diceRoll: 'Выпавшие кубики',
+    rolling: 'Бросаем кубики…',
+    historyLabel: 'История',
     playerWon: (name: string, coins: number) => `Выиграл ${name}: +${coins} мон.`,
     playerLost: (name: string, coins: number) => `Проиграл ${name}: −${coins} мон.`,
     playerPush: (name: string) => `${name} — при своих`,
@@ -292,6 +293,18 @@ export const ru = {
     waitingOthers: 'Ставка принята — ждём остальных…',
     noCoinsHint: 'Нет монет — получите их в «Кубике удачи» на главной или бросьте без ставки',
     payoutRule: 'Выплаты: 1 совпадение — 1:1 · 2 — 2:1 · 3 — 3:1',
+  },
+
+  ludo: {
+    yourRoll: 'Ваш ход — бросьте кубик',
+    pickHorse: 'Выберите лошадку на поле',
+    moveHorse: 'Сходить лошадкой',
+    rolled: (n: number) => `Выпало ${n}`,
+    tapHighlighted: 'Нажмите на подсвеченную лошадку',
+    noMoves: (name: string, die: number) => `${name}: выпало ${die}, нет ходов`,
+    captured: (actor: string, victim: string) => `${actor} сбил лошадку ${victim}! +1 бросок`,
+    finishedHorse: (actor: string) => `${actor} привёл лошадку в центр!`,
+    bonusTurn: (actor: string) => `${actor} получает ещё бросок!`,
   },
 };
 

@@ -3,6 +3,9 @@ import type { z } from 'zod';
 /** Источник случайности. В проде — crypto, в тестах — заранее заданная последовательность. */
 export type Rng = () => number;
 
+/** Бросок шестигранного кубика: целое число от 1 до 6. */
+export const rollD6 = (rng: Rng): number => Math.floor(rng() * 6) + 1;
+
 /** Ошибка правил игры: «не твой ход», «игра уже окончена» и т.п. */
 export class GameRuleError extends Error {
   constructor(

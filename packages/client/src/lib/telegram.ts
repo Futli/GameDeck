@@ -45,7 +45,10 @@ interface TelegramWebApp {
    */
   safeAreaInset?: Insets;
   contentSafeAreaInset?: Insets;
-  HapticFeedback?: { notificationOccurred(type: 'error' | 'success' | 'warning'): void };
+  HapticFeedback?: {
+    notificationOccurred(type: 'error' | 'success' | 'warning'): void;
+    impactOccurred?(style: 'light' | 'medium' | 'heavy'): void;
+  };
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   openTelegramLink(url: string): void;

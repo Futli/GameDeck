@@ -1,14 +1,10 @@
 import type React from 'react';
-import { PLAYER_COLOR_HEX, type DiceHighState, type MatchRecord, type RoomView } from '@gamedeck/shared';
+import { PLAYER_COLOR_HEX, type MatchRecord, type RoomView } from '@gamedeck/shared';
 import { isSidePosition, seatLayout, tableSize } from '../lib/table';
 import { skinImageUrl } from '../lib/skins';
 import { useT } from '../i18n';
 import { Avatar } from './Avatar';
-import { CrownAnchorCenter } from './crown-anchor/CrownAnchorCenter';
-import { CrownAnchorMat } from './crown-anchor/CrownAnchorMat';
-import { crownAnchorView } from './crown-anchor/view';
 import { gameTitle } from './GamePicker';
-import { Die } from './Die';
 import { PerudoCenter } from './perudo/PerudoCenter';
 import { PerudoMat } from './perudo/PerudoMat';
 import { perudoView } from './perudo/view';
@@ -20,13 +16,6 @@ interface Props {
   onKick?: (playerId: string) => void;
 }
 
-/** Броски, которые показываем на ковриках: текущего раунда, а если он пуст — прошлого. */
-function visibleRolls(state: DiceHighState | undefined): Record<string, number> {
-  if (!state) return {};
-  if (Object.keys(state.rolls).length > 0) return state.rolls;
-  return state.history.at(-1)?.rolls ?? {};
-}
-
 /**
  * Стол под число игроков: пустых мест нет, раскладка и размер стола зависят от того,
  * сколько людей в комнате (`lib/table.ts`). Свой коврик всегда снизу. Центр стола — информация о партии.
@@ -34,12 +23,7 @@ function visibleRolls(state: DiceHighState | undefined): Record<string, number> 
 export function Table({ room, myId, lastMatch, onKick }: Props) {
   const t = useT();
   const game = room.game;
-  // У каждой игры своё состояние: стол знает, как нарисовать коврик и центр для каждой.
-  const state = game?.gameId === 'dice-high' ? (game.state as DiceHighState) : undefined;
   const perudo = perudoView(room);
-  const crownAnchor = crownAnchorView(room);
-  const rolls = visibleRolls(state);
-  const myDiceSkin = room.players.find((p) => p.id === myId)?.skins.dice;
   const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '—';
 
   return (
@@ -49,9 +33,7 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
 
         const isTurn = game?.currentPlayerId === player.id;
         const isWinner = game?.winnerId === player.id;
-        const out =
-          room.status === 'playing' &&
-          ((state && !state.contenders.includes(player.id)) || (perudo && (perudo.hands[player.id]?.count ?? 0) === 0));
+        const out = room.status === 'playing' && Boolean(perudo && (perudo.hands[player.id]?.count ?? 0) === 0);
         const change = lastMatch?.players.find((p) => p.playerId === player.id);
         const delta = change ? change.ratingAfter - change.ratingBefore : null;
 
@@ -84,11 +66,7 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
                 } as React.CSSProperties
               }
             >
-              {rolls[player.id] !== undefined && (
-                <Die value={rolls[player.id]!} style={player.dice} skin={player.skins.dice} />
-              )}
               {perudo && room.status !== 'lobby' && <PerudoMat view={perudo} player={player} myId={myId} />}
-              {crownAnchor && room.status !== 'lobby' && <CrownAnchorMat view={crownAnchor} player={player} />}
             </div>
             <div className="seat-name">
               {player.avatarUrl && <Avatar url={player.avatarUrl} name={player.name} />}
@@ -124,22 +102,9 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
         {room.status === 'lobby' && (
           <div className="muted">{t.table.waiting(room.players.length, room.settings.maxPlayers)}</div>
         )}
-        {room.status === 'playing' && game && !state && !perudo && !crownAnchor && (
-          <div className="muted">{t.table.notReady}</div>
-        )}
+        {room.status === 'playing' && game && !perudo && <div className="muted">{t.table.notReady}</div>}
         {room.status !== 'lobby' && perudo && <PerudoCenter view={perudo} nameOf={nameOf} />}
-        {room.status !== 'lobby' && crownAnchor && (
-          <CrownAnchorCenter view={crownAnchor} diceSkin={myDiceSkin} nameOf={nameOf} />
-        )}
-        {room.status === 'playing' && state && (
-          <>
-            {state.round > 1 && <div className="round">{t.table.reroll(state.round)}</div>}
-            <div>
-              {t.table.turn} <b>{nameOf(game!.currentPlayerId)}</b>
-            </div>
-          </>
-        )}
-        {room.status === 'finished' && game && !crownAnchor && (
+        {room.status === 'finished' && game && (
           <div className="winner">
             🏆 <b>{nameOf(game.winnerId)}</b>
           </div>

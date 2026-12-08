@@ -22,7 +22,7 @@ describe('база: игроки, статистика, магазин', () => {
   });
 
   const match = (ids: string[], winnerIndex = 0, stake = 0) => ({
-    gameId: 'dice-high',
+    gameId: 'ludo',
     roomCode: 'TEST1',
     stake,
     winnerId: ids[winnerIndex]!,
@@ -67,7 +67,7 @@ describe('база: игроки, статистика, магазин', () => {
       await stats.recordMatch(match([a, b], 1));
       const profile = await players.profile(a);
       expect(profile?.displayName).toBe('Алиса');
-      expect(profile?.stats).toMatchObject([{ gameId: 'dice-high', gamesPlayed: 2, wins: 1, peakRating: 1016 }]);
+      expect(profile?.stats).toMatchObject([{ gameId: 'ludo', gamesPlayed: 2, wins: 1, peakRating: 1016 }]);
       expect(profile?.recentMatches).toHaveLength(2);
     });
 
@@ -94,9 +94,9 @@ describe('база: игроки, статистика, магазин', () => {
 
       const me = await players.me(ids[0]!);
       expect(me?.ratings).toHaveLength(2);
-      const [diceHigh, perudo] = me!.ratings;
-      expect(diceHigh).toMatchObject({ gameId: 'dice-high', gamesPlayed: 2, peakRating: 1016 });
-      expect(diceHigh!.rating).toBeLessThan(1016);
+      const [ludoStat, perudo] = me!.ratings;
+      expect(ludoStat).toMatchObject({ gameId: 'ludo', gamesPlayed: 2, peakRating: 1016 });
+      expect(ludoStat!.rating).toBeLessThan(1016);
       expect(perudo).toEqual({ gameId: 'perudo', rating: 1016, peakRating: 1016, gamesPlayed: 1 });
     });
 
@@ -153,7 +153,7 @@ describe('база: игроки, статистика, магазин', () => {
     it('таблица лидеров отсортирована по рейтингу', async () => {
       const ids = [(await players.register()).playerId, (await players.register()).playerId];
       await stats.recordMatch(match(ids, 1));
-      const top = await stats.leaderboard('dice-high', 100);
+      const top = await stats.leaderboard('ludo', 100);
       const ratings = top.map((p) => p.rating);
       expect(ratings).toEqual([...ratings].sort((x, y) => y - x));
       expect(top.find((p) => p.playerId === ids[1])?.rating).toBe(1016);

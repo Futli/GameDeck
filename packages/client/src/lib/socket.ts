@@ -11,6 +11,7 @@ import type {
   UpdateSettingsInput,
 } from '@gamedeck/shared';
 import { io, type Socket } from 'socket.io-client';
+import { nextCrownAnchorHistory } from '../components/crown-anchor/view';
 import { errorText, t } from '../i18n';
 import { getState, setState } from './store';
 import { tg } from './telegram';
@@ -99,18 +100,24 @@ socket.on('session', ({ token, playerId, inRoom }) => {
   }
   sessionToken = token;
   // После рестарта сервера комнат в памяти нет: сбрасываем устаревший стол, чтобы не застрять на нём.
-  setState(inRoom === false ? { playerId, room: null, lastMatch: null } : { playerId });
+  setState(inRoom === false ? { playerId, room: null, lastMatch: null, crownAnchorHistory: [] } : { playerId });
   loadProfile();
 });
 
 socket.on('room:state', (room) => {
+  const prev = getState();
   // Новая партия — убираем итог прошлой.
-  const lastMatch = room.status === 'playing' ? null : getState().lastMatch;
-  setState({ room, lastMatch });
+  const lastMatch = room.status === 'playing' ? null : prev.lastMatch;
+  const crownAnchorHistory = nextCrownAnchorHistory(prev.room, room, prev.crownAnchorHistory);
+  setState({ room, lastMatch, crownAnchorHistory });
 });
 
 socket.on('room:kicked', ({ reason }) =>
-  setState({ room: null, notice: reason === 'timeout' ? t().app.kickedTimeout : t().app.kicked }),
+  setState({
+    room: null,
+    crownAnchorHistory: [],
+    notice: reason === 'timeout' ? t().app.kickedTimeout : t().app.kicked,
+  }),
 );
 socket.on('match:recorded', (lastMatch) => {
   setState({ lastMatch });
@@ -130,7 +137,7 @@ async function call<T>(event: keyof ClientToServerEvents, ...args: unknown[]): P
     // Сервер считает, что мы не в комнате — возвращаем на главную вместо мёртвого стола.
     setState({
       notice: errorText(result.error.code, result.error.message),
-      ...(result.error.code === 'NOT_IN_ROOM' ? { room: null, lastMatch: null } : {}),
+      ...(result.error.code === 'NOT_IN_ROOM' ? { room: null, lastMatch: null, crownAnchorHistory: [] } : {}),
     });
     throw Object.assign(new Error(result.error.message), { code: result.error.code });
   }
@@ -144,7 +151,7 @@ export const api = {
   joinRoom: (input: JoinRoomInput) => call<RoomView>('room:join', input),
   leaveRoom: async () => {
     await call<null>('room:leave');
-    setState({ room: null, lastMatch: null });
+    setState({ room: null, lastMatch: null, crownAnchorHistory: [] });
   },
   updateSettings: (input: UpdateSettingsInput) => call<RoomView>('room:settings', input),
   kick: (playerId: string) => call<RoomView>('room:kick', { playerId }),

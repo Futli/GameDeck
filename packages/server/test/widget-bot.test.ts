@@ -318,7 +318,7 @@ describe('приглашение друга', () => {
     const friendId = await friendOf(context);
     const playMatch = (ids: string[]) =>
       stats.recordMatch({
-        gameId: 'dice-high',
+        gameId: 'ludo',
         roomCode: 'K7M2Q',
         stake: 0,
         winnerId: ids[0]!,
@@ -686,6 +686,72 @@ describe('бот с виджетом', () => {
     calls.length = 0;
     await bot.refreshReferrerWidget({ playerId, chatId: 5, messageId: 42, lang: 'ru' });
     expect(calls).toEqual([]);
+  });
+
+  it('если Telegram отклонил sendWidget (INPUT_MEDIA_WIDGET_NOT_ALLOWED), бот отвечает кнопкой в Mini App', async () => {
+    const { players, skins, widget, user } = await setup(diceRng(1, 3, 5));
+    const calls: Array<{ method: string; params: Record<string, unknown> }> = [];
+    const api: BotApi = {
+      call: async <T>(method: string, params: Record<string, unknown>) => {
+        calls.push({ method, params });
+        if (method === 'getMe') return { username: 'example_bot', supports_inline_queries: false } as T;
+        if (method === 'sendWidget') {
+          throw new BotApiError('sendWidget', 400, 'Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED');
+        }
+        return true as T;
+      },
+    };
+    const bot = new WidgetBot({
+      api,
+      players,
+      skins,
+      widget,
+      appUrl: 'https://t.me/example_bot/play',
+      chatWidget: true,
+      log,
+      now: () => 1000,
+    });
+
+    await bot.handleUpdate({ update_id: 1, message: { chat: { id: 5, type: 'private' }, from: user, text: '/dice' } });
+    // Клавиатура → getMe → попытка sendWidget → автоматический откат на кнопку в Mini App.
+    expect(calls.map((call) => call.method)).toEqual(['sendMessage', 'getMe', 'sendWidget', 'sendMessage']);
+    expect(calls[3]!.params.reply_markup).toEqual({
+      inline_keyboard: [[{ text: '🎲 Бросить кубики', url: 'https://t.me/example_bot/play?startapp=luck' }]],
+    });
+  });
+
+  it('останавливает замену устаревших виджетов, если Telegram отклоняет sendWidget', async () => {
+    const { players, skins, widget, playerId } = await setup(diceRng(1, 3, 5));
+    const secondId = await players.ensureTelegramPlayer({ id: nextTelegramId++, first_name: 'Пётр' });
+    await widget.rememberMessage(playerId, 5, 10, 'ru', 'old');
+    await widget.rememberMessage(secondId, 6, 20, 'ru', 'old');
+
+    const calls: Array<{ method: string; params: Record<string, unknown> }> = [];
+    const api: BotApi = {
+      call: async <T>(method: string, params: Record<string, unknown>) => {
+        calls.push({ method, params });
+        if (method === 'getMe') return { username: 'example_bot', supports_inline_queries: false } as T;
+        if (method === 'sendWidget') {
+          throw new BotApiError('sendWidget', 400, 'Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED');
+        }
+        return true as T;
+      },
+    };
+    const bot = new WidgetBot({
+      api,
+      players,
+      skins,
+      widget,
+      appUrl: 'https://t.me/example_bot/play',
+      log,
+      refreshPauseMs: 0,
+      now: () => 1000,
+    });
+
+    expect(await bot.refreshOutdatedWidgets()).toEqual({ replaced: 0, captioned: 0 });
+    // После первого отказа sendWidget обход прекращается: второго игрока (chat_id: 6) бот не трогает.
+    expect(calls.filter((call) => call.method === 'sendWidget')).toHaveLength(1);
+    expect(calls.some((call) => call.params.chat_id === 6)).toBe(false);
   });
 
   it('не отвечает в группах и отвечает ошибкой на незнакомый запрос', async () => {

@@ -1,5 +1,4 @@
-import { rollD6 } from './games/dice-high.js';
-import type { Rng } from './games/types.js';
+import { rollD6, type Rng } from './games/types.js';
 
 /**
  * Бросок в виджете Telegram: три кубика, награда падает игроку на баланс.

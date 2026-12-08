@@ -4,16 +4,18 @@ import { useT } from '../../i18n';
 interface Props {
   view: CrownAnchorState;
   player: PlayerView;
+  /** Пока кубики ещё крутятся, показываем ставку, чтобы не спойлерить итог раньше броска. */
+  revealResult?: boolean;
 }
 
-/** Коврик игрока в «Короне и Якоре»: статус ставки или чистый итог против банка. */
-export function CrownAnchorMat({ view, player }: Props) {
+/** Бейдж игрока в «Короне и Якоре»: статус ставки или чистый итог раунда. */
+export function CrownAnchorMat({ view, player, revealResult = true }: Props) {
   const t = useT();
   const locked = view.locked.includes(player.id);
   const betTotal = totalCrownAnchorBet(view.bets[player.id] ?? {});
   const result = view.results[player.id];
 
-  if (view.phase === 'betting') {
+  if (view.phase === 'betting' || !revealResult) {
     if (!locked) {
       if (view.players.length <= 1) return null;
       return <span className="ca-mat-badge ca-mat-badge--wait">{t.flow.thinking}</span>;
