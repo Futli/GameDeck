@@ -45,12 +45,22 @@ export interface GameModule<State, Move> {
   /** Применить ход. Бросает GameRuleError, если ход недопустим. */
   applyMove(state: State, playerId: string, move: Move, rng: Rng): State;
   /** Игрок покинул игру: убрать его из очереди ходов. */
-  removePlayer(state: State, playerId: string): State;
-  /** Победитель, или null, пока игра идёт. */
+  removePlayer(state: State, playerId: string, rng?: Rng): State;
+  /** Победитель, или null, пока игра идёт (или если в игре против банка все проиграли). */
   winner(state: State): string | null;
   /**
+   * Завершена ли партия. Нужно играм против банка, где партия может закончиться без победителя
+   * (winner === null). Если не задано — партия считается оконченной, когда winner !== null.
+   */
+  isFinished?(state: State): boolean;
+  /**
+   * Расчёт с банком-сервером по итогам партии: сколько поставил и чистый итог (+выигрыш / −проигрыш)
+   * для каждого игрока. Если задано, сервер списывает/начисляет монеты по этим суммам, а не по stake комнаты.
+   */
+  bankSettlement?(state: State): Record<string, { staked: number; net: number }>;
+  /**
    * Итоговые места: группы игроков от лучшего к худшему, внутри группы — делят место.
-   * Нужны для рейтинга. Вызывается только после победы.
+   * Нужны для рейтинга. Вызывается только после окончания партии.
    */
   standings(state: State): string[][];
   /**

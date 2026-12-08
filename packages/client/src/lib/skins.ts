@@ -7,7 +7,7 @@ import { generateSkin, resolvePalette, rotate, type PixelImage, type SkinSeed } 
  */
 const cache = new Map<string, string>();
 
-function toDataUrl(image: PixelImage, playerColor: string): string {
+export function pixelImageToDataUrl(image: PixelImage, playerColor = '#e5615a'): string {
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
@@ -39,7 +39,7 @@ export function skinImageUrl(skin: SkinSeed, { value, playerColor, rotated = fal
   let url = cache.get(key);
   if (!url) {
     const image = generateSkin(skin).render(value);
-    url = toDataUrl(rotated ? rotate(image) : image, playerColor);
+    url = pixelImageToDataUrl(rotated ? rotate(image) : image, playerColor);
     cache.set(key, url);
   }
   return url;

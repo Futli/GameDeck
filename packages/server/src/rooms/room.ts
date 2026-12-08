@@ -44,6 +44,7 @@ export interface PlayerInfo {
 interface ActiveGame {
   module: GameModule<unknown, unknown>;
   state: unknown;
+  rng: Rng;
   startedAt: Date;
   /** Места игроков на момент старта — для записи в историю. */
   seats: Map<string, number>;
@@ -72,6 +73,8 @@ export interface MatchResult {
   startedAt: Date;
   finishedAt: Date;
   players: Array<{ playerId: string; seat: number; place: number }>;
+  /** Расчёт с банком-сервером (для игр со ставками против банка, например «Корона и Якорь»). */
+  bankSettlement?: Record<string, { staked: number; net: number }>;
 }
 
 export const defaultSettings: RoomSettings = {
@@ -120,6 +123,11 @@ export class Room {
     return this.players.size === 0;
   }
 
+  /** Идентификатор активной игры, если партия сейчас идёт. */
+  get activeGameId(): string | null {
+    return this.status === 'playing' ? (this.game?.module.id ?? null) : null;
+  }
+
   addPlayer({ id, name, color, dice, skins, avatarUrl }: PlayerInfo, password?: string): void {
     if (this.players.has(id)) return; // повторный вход — не ошибка
     if (this.status === 'playing') throw new AppError('GAME_IN_PROGRESS', 'Игра уже идёт');
@@ -161,7 +169,7 @@ export class Room {
 
     if (this.game && this.status === 'playing') {
       this.game.leavers.push(id);
-      this.game.state = this.game.module.removePlayer(this.game.state, id);
+      this.game.state = this.game.module.removePlayer(this.game.state, id, this.game.rng);
       this.syncStatus();
       this.armTimer(false);
     }
@@ -350,7 +358,8 @@ export class Room {
     const game = this.game;
     if (!game || this.status !== 'playing') return;
     const winnerId = game.module.winner(game.state);
-    if (winnerId === null) return;
+    const finished = game.module.isFinished ? game.module.isFinished(game.state) : winnerId !== null;
+    if (!finished) return;
 
     this.status = 'finished';
     // Места: по правилам игры, затем все, кого правила не расставили, затем ушедшие.
@@ -370,16 +379,22 @@ export class Room {
       for (const playerId of group) players.push({ playerId, seat: game.seats.get(playerId)!, place });
       place += group.length; // «спортивная» нумерация: 1, 2, 2, 4
     }
+    const bankSettlement = game.module.bankSettlement?.(game.state);
+    const stake = bankSettlement
+      ? Math.max(0, ...Object.values(bankSettlement).map((entry) => entry.staked))
+      : this.settings.stake;
+
     // Сразу открываем комнату ожидания: играем ещё или выходим.
     this.openCheck('rematch', ROOM_TIMEOUTS.rematch);
     this.pendingResult = {
       gameId: game.module.id,
       roomCode: this.code,
-      stake: this.settings.stake,
+      stake,
       winnerId,
       startedAt: game.startedAt,
       finishedAt: new Date(),
       players,
+      ...(bankSettlement ? { bankSettlement } : {}),
     };
   }
 
@@ -415,6 +430,7 @@ export class Room {
         players.map((p) => p.id),
         rng,
       ),
+      rng,
       startedAt: new Date(),
       seats: new Map(players.map((p) => [p.id, p.seat])),
       leavers: [],

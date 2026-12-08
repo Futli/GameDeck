@@ -264,6 +264,12 @@ export class PlayerService {
     return row?.id ?? null;
   }
 
+  /** Текущий баланс виртуальных монет игрока. */
+  async coins(playerId: string): Promise<number> {
+    const [row] = await this.db.select({ coins: players.coins }).from(players).where(eq(players.id, playerId));
+    return row?.coins ?? 0;
+  }
+
   /** Аватар из Telegram, если игрок входил через Mini App. */
   async avatarUrl(playerId: string): Promise<string | null> {
     const [row] = await this.db.select({ avatarUrl: players.avatarUrl }).from(players).where(eq(players.id, playerId));

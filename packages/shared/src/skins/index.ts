@@ -9,6 +9,28 @@ export { CUP_HEIGHT, CUP_WIDTH } from './cup.js';
 export { DIE_SIZE } from './dice.js';
 export { MAT_HEIGHT, MAT_WIDTH } from './mat.js';
 export {
+  CROWN_ANCHOR_SPRITES,
+  CROWN_ANCHOR_SYMBOLS,
+  EMBLEM_BOARD_SIZE,
+  EMBLEM_DICE_SIZE,
+  type CrownAnchorSymbol,
+} from './crown-anchor-sprites.js';
+export {
+  CROWN_ANCHOR_BOARD_HEIGHT,
+  CROWN_ANCHOR_BOARD_WIDTH,
+  CROWN_ANCHOR_DIE_SIZE,
+  defaultCrownAnchorBoard,
+  defaultCrownAnchorDiceSheet,
+  defaultCrownAnchorDie,
+  generateCrownAnchorBoard,
+  generateCrownAnchorDice,
+  packCrownAnchorDiceSheet,
+  type CrownAnchorSkinKind,
+  type CrownAnchorSkinTrait,
+  type GeneratedCrownAnchorBoard,
+  type GeneratedCrownAnchorDice,
+} from './crown-anchor.js';
+export {
   PLAYER_SLOT,
   createImage,
   decodeImage,

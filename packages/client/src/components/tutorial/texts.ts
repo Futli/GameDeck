@@ -10,6 +10,7 @@ export type TipId =
   | 'waiting-host'
   | 'waiting-guest'
   | 'dice-high'
+  | 'crown-anchor'
   | 'perudo-goal'
   | 'perudo-jokers'
   | 'first-bid'
@@ -67,6 +68,12 @@ const ru: Dictionary = {
       body: () =>
         'Каждый по очереди бросает один кубик. Побеждает самое большое число. ' +
         'Если у лидеров ничья, они перебрасывают между собой, пока не останется один.',
+    },
+    'crown-anchor': {
+      title: 'Корона и Якорь',
+      body: () =>
+        'Выберите номинал фишки и нажмите на нужные символы на поле, затем подтвердите ставку. ' +
+        'Банк бросит три кубика: 1 совпадение платит 1:1, два — 2:1, три — 3:1.',
     },
     'perudo-goal': {
       title: 'Как играть в перудо',
@@ -165,6 +172,12 @@ const en: Dictionary = {
       body: () =>
         'Everyone rolls one die in turn. The highest number wins. ' +
         'If the leaders tie, they re-roll among themselves until one is left.',
+    },
+    'crown-anchor': {
+      title: 'Crown & Anchor',
+      body: () =>
+        'Pick a chip value, tap the symbols you want to back, and confirm your bet. ' +
+        'The bank rolls three dice: 1 match pays 1:1, two pay 2:1, three pay 3:1.',
     },
     'perudo-goal': {
       title: 'How to play Perudo',

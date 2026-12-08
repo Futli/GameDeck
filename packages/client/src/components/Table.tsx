@@ -4,6 +4,9 @@ import { isSidePosition, seatLayout, tableSize } from '../lib/table';
 import { skinImageUrl } from '../lib/skins';
 import { useT } from '../i18n';
 import { Avatar } from './Avatar';
+import { CrownAnchorCenter } from './crown-anchor/CrownAnchorCenter';
+import { CrownAnchorMat } from './crown-anchor/CrownAnchorMat';
+import { crownAnchorView } from './crown-anchor/view';
 import { gameTitle } from './GamePicker';
 import { Die } from './Die';
 import { PerudoCenter } from './perudo/PerudoCenter';
@@ -34,7 +37,9 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
   // У каждой игры своё состояние: стол знает, как нарисовать коврик и центр для каждой.
   const state = game?.gameId === 'dice-high' ? (game.state as DiceHighState) : undefined;
   const perudo = perudoView(room);
+  const crownAnchor = crownAnchorView(room);
   const rolls = visibleRolls(state);
+  const myDiceSkin = room.players.find((p) => p.id === myId)?.skins.dice;
   const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '—';
 
   return (
@@ -83,6 +88,7 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
                 <Die value={rolls[player.id]!} style={player.dice} skin={player.skins.dice} />
               )}
               {perudo && room.status !== 'lobby' && <PerudoMat view={perudo} player={player} myId={myId} />}
+              {crownAnchor && room.status !== 'lobby' && <CrownAnchorMat view={crownAnchor} player={player} />}
             </div>
             <div className="seat-name">
               {player.avatarUrl && <Avatar url={player.avatarUrl} name={player.name} />}
@@ -118,8 +124,13 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
         {room.status === 'lobby' && (
           <div className="muted">{t.table.waiting(room.players.length, room.settings.maxPlayers)}</div>
         )}
-        {room.status === 'playing' && game && !state && !perudo && <div className="muted">{t.table.notReady}</div>}
+        {room.status === 'playing' && game && !state && !perudo && !crownAnchor && (
+          <div className="muted">{t.table.notReady}</div>
+        )}
         {room.status !== 'lobby' && perudo && <PerudoCenter view={perudo} nameOf={nameOf} />}
+        {room.status !== 'lobby' && crownAnchor && (
+          <CrownAnchorCenter view={crownAnchor} diceSkin={myDiceSkin} nameOf={nameOf} />
+        )}
         {room.status === 'playing' && state && (
           <>
             {state.round > 1 && <div className="round">{t.table.reroll(state.round)}</div>}
@@ -128,12 +139,14 @@ export function Table({ room, myId, lastMatch, onKick }: Props) {
             </div>
           </>
         )}
-        {room.status === 'finished' && game && (
+        {room.status === 'finished' && game && !crownAnchor && (
           <div className="winner">
             🏆 <b>{nameOf(game.winnerId)}</b>
           </div>
         )}
-        {room.settings.stake > 0 && <div className="muted">{t.table.stake(room.settings.stake)}</div>}
+        {room.settings.stake > 0 && room.settings.gameId !== 'crown-anchor' && (
+          <div className="muted">{t.table.stake(room.settings.stake)}</div>
+        )}
       </div>
     </div>
   );

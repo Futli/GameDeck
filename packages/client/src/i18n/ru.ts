@@ -37,6 +37,10 @@ export const ru = {
   games: {
     'dice-high': { title: 'Бросок кубика', hint: 'Каждый бросает кубик, у кого больше — тот выиграл' },
     perudo: { title: 'Перудо', hint: 'Кубики под стаканом, ставки на весь стол и «Не верю!»' },
+    'crown-anchor': {
+      title: 'Корона и Якорь',
+      hint: 'Ставки монетами на 6 символов против банка и бросок трёх кубиков',
+    },
   } as Record<string, { title: string; hint: string } | undefined>,
 
   lobby: {
@@ -249,6 +253,34 @@ export const ru = {
     waitTurn: 'Ждём ход другого игрока',
     /** «4 пятёрки», «1 единица». */
     bidText: (quantity: number, face: number) => `${quantity} ${pluralRu(quantity, ...FACES[face]!)}`,
+  },
+
+  crownAnchor: {
+    symbols: {
+      crown: 'Корона',
+      spade: 'Пики',
+      heart: 'Черви',
+      anchor: 'Якорь',
+      diamond: 'Бубны',
+      club: 'Трефы',
+    },
+    bettingTitle: 'Ставки против банка',
+    lockedCount: (done: number, total: number) => `Готово: ${done} из ${total}`,
+    bankRoll: 'Бросок банка',
+    bankWon: 'Победил банк',
+    outcomeWin: 'Выигрыш у банка!',
+    outcomePush: 'При своих',
+    balance: 'Баланс',
+    yourBet: 'Ставка',
+    chipAria: 'Номинал фишки',
+    clear: 'Сбросить',
+    placeBet: (n: number) => `Поставить (${n} мон.)`,
+    rollFree: 'Бросить без ставки',
+    passShort: 'без ставки',
+    placeBetsTimer: 'Сделайте ставки на символы',
+    waitingOthers: 'Ставка принята — ждём остальных…',
+    noCoinsHint: 'Нет монет — получите их в «Кубике удачи» на главной или бросьте без ставки',
+    payoutRule: 'Выплаты: 1 совпадение — 1:1 · 2 — 2:1 · 3 — 3:1',
   },
 };
 

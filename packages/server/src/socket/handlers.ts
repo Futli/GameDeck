@@ -2,8 +2,10 @@ import {
   GameRuleError,
   colorSchema,
   createRoomSchema,
+  crownAnchorMoveSchema,
   joinRoomSchema,
   kickSchema,
+  totalCrownAnchorBet,
   updateSettingsSchema,
   type Ack,
   type ClientToServerEvents,
@@ -350,8 +352,16 @@ export function registerSocketHandlers(deps: HandlerDeps): () => void {
 
     socket.on(
       'game:move',
-      handle(([input]) => {
+      handle(async ([input]) => {
         const room = requireRoom(rooms, playerId);
+        // Для ставок против банка проверяем баланс игрока до принятия хода, чтобы нельзя было поставить больше, чем есть.
+        if (room.activeGameId === 'crown-anchor') {
+          const parsed = crownAnchorMoveSchema.parse(input);
+          const needed = totalCrownAnchorBet(parsed.bets);
+          if (needed > 0 && (await players.coins(playerId)) < needed) {
+            throw new AppError('INSUFFICIENT_COINS', 'Недостаточно монет');
+          }
+        }
         // Схему хода проверяет комната — она знает, какая игра сейчас идёт.
         room.move(playerId, input, rng);
         broadcast(room);

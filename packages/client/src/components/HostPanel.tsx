@@ -39,15 +39,17 @@ export function HostPanel({ room }: { room: RoomView }) {
           ))}
         </select>
       </label>
-      <label className="field row">
-        <span>{t.settings.stake}</span>
-        <input
-          type="number"
-          min={0}
-          defaultValue={settings.stake}
-          onBlur={(e) => void api.updateSettings({ stake: Number(e.target.value) || 0 }).catch(() => {})}
-        />
-      </label>
+      {settings.gameId !== 'crown-anchor' && (
+        <label className="field row">
+          <span>{t.settings.stake}</span>
+          <input
+            type="number"
+            min={0}
+            defaultValue={settings.stake}
+            onBlur={(e) => void api.updateSettings({ stake: Number(e.target.value) || 0 }).catch(() => {})}
+          />
+        </label>
+      )}
       <form
         className="field row"
         onSubmit={(e) => {

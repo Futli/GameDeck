@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useT } from '../../i18n';
 import { api } from '../../lib/socket';
 import { Avatar } from '../Avatar';
+import { crownAnchorView } from '../crown-anchor/view';
 import { TimerBar } from '../TimerBar';
 import { Sheet } from './Sheet';
 
@@ -11,9 +12,32 @@ const ignore = () => {};
 /** Итог партии для меня: победа или поражение, сколько монет. */
 function Outcome({ room, myId, lastMatch }: { room: RoomView; myId: string; lastMatch: MatchRecord | null }) {
   const t = useT();
+  const ca = crownAnchorView(room);
+  const coins = lastMatch?.players.find((p) => p.playerId === myId)?.coins ?? ca?.results[myId]?.net ?? 0;
+
+  if (ca) {
+    const won = coins > 0;
+    const lost = coins < 0;
+    return (
+      <div className={won ? 'outcome outcome--win' : 'outcome outcome--lose'}>
+        <div className="outcome-icon" aria-hidden>
+          {won ? '🏆' : lost ? '⚓' : '🎲'}
+        </div>
+        <div className="outcome-text">
+          {won ? t.crownAnchor.outcomeWin : lost ? t.crownAnchor.bankWon : t.crownAnchor.outcomePush}
+        </div>
+        {coins !== 0 && (
+          <div className={coins > 0 ? 'delta up' : 'delta down'}>
+            {coins > 0 ? '+' : ''}
+            {t.table.coins(coins)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const winnerId = room.game?.winnerId;
   const winner = room.players.find((p) => p.id === winnerId);
-  const coins = lastMatch?.players.find((p) => p.playerId === myId)?.coins ?? 0;
   const won = winnerId === myId;
   return (
     <div className={won ? 'outcome outcome--win' : 'outcome outcome--lose'}>
@@ -84,9 +108,13 @@ export function ReadyCheckModal({
 
       <div className="sheet-info">
         <b>{title}</b>
-        <span className="muted">{room.settings.stake > 0 ? t.flow.stake(room.settings.stake) : t.flow.noStake}</span>
+        {room.settings.gameId !== 'crown-anchor' && (
+          <span className="muted">{room.settings.stake > 0 ? t.flow.stake(room.settings.stake) : t.flow.noStake}</span>
+        )}
       </div>
-      {isHost && rematch && <StakeEditor key={room.settings.stake} stake={room.settings.stake} />}
+      {isHost && rematch && room.settings.gameId !== 'crown-anchor' && (
+        <StakeEditor key={room.settings.stake} stake={room.settings.stake} />
+      )}
 
       <ul className="ready-list">
         {room.players.map((p) => (

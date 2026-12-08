@@ -13,7 +13,11 @@ export function relevantTips(room: RoomView, myId: string): TipId[] {
   if (room.status === 'finished') return ['finished'];
 
   const perudo = perudoView(room);
-  if (!perudo) return room.game?.gameId === 'dice-high' ? ['dice-high'] : [];
+  if (!perudo) {
+    if (room.game?.gameId === 'dice-high') return ['dice-high'];
+    if (room.game?.gameId === 'crown-anchor') return ['crown-anchor'];
+    return [];
+  }
 
   const tips: TipId[] = [];
   // Вскрытие объясняем первым: оно висит на столе, пока никто не сделал новую ставку.
