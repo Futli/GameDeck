@@ -28,6 +28,8 @@ export interface AppOptions {
   telegram?: { botToken: string; maxAgeSec: number };
   /** https://t.me/<бот>/<приложение> — для ссылок-приглашений. */
   telegramAppUrl?: string | null;
+  /** Закрыть вход из обычного браузера: пускать только с проверенной initData Telegram. */
+  telegramOnly?: boolean;
   /** Бот присылает виджет «Кубик удачи» в чат: тогда Mini App предлагает открыть его там. */
   chatWidget?: boolean;
   /** Как часто в виджете копится бросок. По умолчанию WIDGET_ROLL_INTERVAL_SEC. */
@@ -60,6 +62,11 @@ export async function buildApp(options: AppOptions) {
     transports: ['polling', 'websocket'],
   });
 
+  const telegramOnly = Boolean(options.telegramOnly);
+  if (telegramOnly && !options.telegram) {
+    throw new Error('TELEGRAM_ONLY=1 требует BOT_TOKEN: без него сервер не сможет проверять вход из Telegram');
+  }
+
   const disposeSockets = registerSocketHandlers({
     io,
     rooms,
@@ -69,6 +76,7 @@ export async function buildApp(options: AppOptions) {
     rng,
     disconnectGraceMs: options.disconnectGraceMs ?? 60_000,
     telegram: options.telegram,
+    telegramOnly,
     referrals: widget,
     onReferrerRewarded: options.onReferrerRewarded,
     log: app.log,
@@ -81,6 +89,7 @@ export async function buildApp(options: AppOptions) {
     skins,
     widget,
     telegramAppUrl: options.telegramAppUrl ?? null,
+    telegramOnly,
     chatWidget: options.chatWidget ?? false,
     onReferrerRewarded: options.onReferrerRewarded,
   });

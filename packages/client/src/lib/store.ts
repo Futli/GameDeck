@@ -16,6 +16,8 @@ export interface ClientState {
   telegramAppUrl: string | null;
   /** Бот присылает «Кубик удачи» в чат (TELEGRAM_CHAT_WIDGET): тогда есть кнопка «Открыть виджет в чате». */
   chatWidget: boolean;
+  /** Сервер работает в режиме TELEGRAM_ONLY, а игра открыта в обычном браузере. */
+  telegramRequired: boolean;
 }
 
 let state: ClientState = {
@@ -27,6 +29,7 @@ let state: ClientState = {
   notice: null,
   telegramAppUrl: null,
   chatWidget: false,
+  telegramRequired: false,
 };
 const listeners = new Set<() => void>();
 

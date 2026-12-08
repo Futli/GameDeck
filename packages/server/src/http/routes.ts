@@ -18,6 +18,8 @@ export interface HttpDeps {
   skins: SkinService;
   widget: WidgetService;
   telegramAppUrl: string | null;
+  /** Закрытый режим (TELEGRAM_ONLY=1): игровые ручки доступны только с Telegram-сессией. */
+  telegramOnly: boolean;
   /** Бот присылает виджет в чат (TELEGRAM_CHAT_WIDGET): клиент показывает «Открыть виджет в чате». */
   chatWidget: boolean;
   /** Первый бросок приглашённого в Mini App принёс награду пригласившему: бот обновит его виджет. */
@@ -64,19 +66,32 @@ export function registerHttpRoutes(app: FastifyInstance, deps: HttpDeps): void {
   /** Тот же токен, что и в Socket.IO, в заголовке `Authorization: Bearer <token>`. */
   const requirePlayer = async (request: FastifyRequest): Promise<string> => {
     const token = request.headers.authorization?.replace(/^Bearer\s+/i, '');
-    const playerId = await players.findPlayerId(token);
+    const playerId = deps.telegramOnly ? await players.findTelegramPlayerId(token) : await players.findPlayerId(token);
     if (!playerId) throw new AppError('UNAUTHORIZED', 'Нужна сессия');
     return playerId;
+  };
+
+  /** В режиме TELEGRAM_ONLY закрываем и публичные игровые ручки: браузер не читает комнаты, рейтинги и скины. */
+  const requireTelegramAccess = async (request: FastifyRequest): Promise<void> => {
+    if (deps.telegramOnly) await requirePlayer(request);
   };
 
   app.get('/api/health', async () => ({ ok: true, rooms: rooms.size }));
 
   /** Список комнат для главной: сначала без пароля, потом с паролем. */
-  app.get('/api/rooms', async () => ({ rooms: rooms.list() }));
+  app.get('/api/rooms', async (request) => {
+    await requireTelegramAccess(request);
+    return { rooms: rooms.list() };
+  });
   /** Настройки, которые клиент узнаёт при старте. Так один и тот же образ работает с любым ботом. */
-  app.get('/api/config', async () => ({ telegramAppUrl: deps.telegramAppUrl, chatWidget: deps.chatWidget }));
+  app.get('/api/config', async () => ({
+    telegramAppUrl: deps.telegramAppUrl,
+    chatWidget: deps.chatWidget,
+    telegramOnly: deps.telegramOnly,
+  }));
 
   app.get<{ Params: { code: string } }>('/api/rooms/:code', async (request, reply) => {
+    await requireTelegramAccess(request);
     const parsed = roomCodeSchema.safeParse(request.params.code);
     const room = parsed.success ? rooms.get(parsed.data) : undefined;
     if (!room) return reply.code(404).send({ error: 'ROOM_NOT_FOUND' });
@@ -96,6 +111,7 @@ export function registerHttpRoutes(app: FastifyInstance, deps: HttpDeps): void {
   // ─── Игроки и рейтинг ─────────────────────────────────────
 
   app.get<{ Params: { id: string } }>('/api/players/:id', async (request) => {
+    await requireTelegramAccess(request);
     const id = z.uuid().parse(request.params.id);
     const profile = await players.profile(id);
     if (!profile) throw new AppError('PLAYER_NOT_FOUND', 'Игрок не найден');
@@ -147,13 +163,17 @@ export function registerHttpRoutes(app: FastifyInstance, deps: HttpDeps): void {
   });
 
   app.get('/api/leaderboard', async (request) => {
+    await requireTelegramAccess(request);
     const { game, limit } = leaderboardQuerySchema.parse(request.query);
     return { gameId: game, players: await stats.leaderboard(game, limit) };
   });
 
   // ─── Магазин ──────────────────────────────────────────────
 
-  app.get('/api/shop/catalog', async () => shop.catalog());
+  app.get('/api/shop/catalog', async (request) => {
+    await requireTelegramAccess(request);
+    return shop.catalog();
+  });
 
   app.get('/api/me/inventory', async (request) => shop.inventory(await requirePlayer(request)));
 
@@ -172,7 +192,10 @@ export function registerHttpRoutes(app: FastifyInstance, deps: HttpDeps): void {
 
   app.get('/api/me/skins', async (request) => ({ skins: await skins.list(await requirePlayer(request)) }));
 
-  app.get('/api/skins/:id', async (request) => skins.card(skinParamsSchema.parse(request.params).id));
+  app.get('/api/skins/:id', async (request) => {
+    await requireTelegramAccess(request);
+    return skins.card(skinParamsSchema.parse(request.params).id);
+  });
 
   app.post('/api/skins/:id/equip', async (request) => {
     const playerId = await requirePlayer(request);

@@ -24,6 +24,11 @@ export const config = {
   /** Ссылка на Mini App вида https://t.me/<бот>/<short name>. Из неё клиент делает приглашения в комнату. */
   telegramAppUrl: process.env.TELEGRAM_APP_URL || null,
   /**
+   * «1» — закрытый режим: играть можно только внутри Telegram Mini App.
+   * Требует BOT_TOKEN: обычный браузер получает отказ на сокете и в игровых HTTP-ручках.
+   */
+  telegramOnly: process.env.TELEGRAM_ONLY === '1',
+  /**
    * «1» — сервер сам получает сообщения бота (long polling) и присылает игрокам виджет «Кубик удачи».
    * Для этого нужен доступ к api.telegram.org, из России — через telegramProxyUrl.
    */

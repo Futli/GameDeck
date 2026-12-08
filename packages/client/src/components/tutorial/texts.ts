@@ -54,7 +54,7 @@ const ru: Dictionary = {
       title: 'Вы хост комнаты',
       body: () =>
         'Позовите друзей: нажмите на код комнаты вверху, и ссылка-приглашение скопируется. ' +
-        'Когда за столом будет хотя бы двое, нажмите «Начать игру». Внизу можно выбрать игру и ставку.',
+        'Когда будете готовы, нажмите «Начать игру». Внизу можно выбрать игру и ставку.',
     },
     'waiting-guest': {
       title: 'Ждём начала',
@@ -136,7 +136,7 @@ const ru: Dictionary = {
   hints: {
     leave: 'Выйти из комнаты на главную',
     invite: 'Код комнаты: нажмите, чтобы пригласить друга',
-    start: 'Раздать кубики и начать партию (нужно хотя бы двое)',
+    start: 'Начать партию за этим столом',
     roll: 'Бросить свой кубик в этом раунде',
     faces: 'Номинал: на какое число на кубике вы ставите',
     quantity: 'Сколько таких кубиков, по-вашему, лежит на всём столе',
@@ -158,7 +158,7 @@ const en: Dictionary = {
       title: 'You are the room host',
       body: () =>
         'Invite friends: tap the room code at the top to share an invite link. ' +
-        'Once at least two players are at the table, tap “Start game”. Below you can pick the game and the stake.',
+        'When everyone is ready, tap “Start game”. Below you can pick the game and the stake.',
     },
     'waiting-guest': {
       title: 'Waiting for the start',
@@ -240,7 +240,7 @@ const en: Dictionary = {
   hints: {
     leave: 'Leave the room for the main screen',
     invite: 'Room code: tap to invite a friend',
-    start: 'Deal the dice and start the game (needs at least two)',
+    start: 'Start the game at this table',
     roll: 'Roll your die for this round',
     faces: 'Face: which number on the die you bid on',
     quantity: 'How many such dice you think are on the whole table',

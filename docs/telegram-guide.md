@@ -15,7 +15,7 @@
 Когда Telegram открывает Mini App, он передаёт странице строку `initData`:
 
 ```
-query_id=AAE…&user={"id":7300243,"first_name":"Лёха","photo_url":"…"}&auth_date=1793430000&start_param=K7M2Q&hash=9f3c…
+query_id=AAE…&user={"id":7300243,"first_name":"Иван","photo_url":"…"}&auth_date=1793430000&start_param=K7M2Q&hash=9f3c…
 ```
 
 Скрипт `telegram-web-app.js` (подключён в `packages/client/index.html`) кладёт её в `window.Telegram.WebApp.initData`. Там же лежит разобранная копия `initDataUnsafe`. Её клиент использует только для показа: имя в лобби и код комнаты из `start_param`.
@@ -66,11 +66,20 @@ hash              = hex(HMAC_SHA256(key = secret, data = data_check_string))
 ```
 BOT_TOKEN=123456789:AA…        # от @BotFather, никому не показывать и не коммитить
 TELEGRAM_APP_URL=https://t.me/<бот>/play
+TELEGRAM_ONLY=1                # закрыть обычный браузер: пускать только из Telegram Mini App
 ```
 
 `docker compose up -d` перезапустит приложение с новыми переменными. Проверить, что адрес дошёл до клиента: `curl https://<домен>/api/config`.
 
 Без `BOT_TOKEN` вход через Telegram выключен: initData игнорируется, игроки входят анонимно. Без `TELEGRAM_APP_URL` приглашения ведут на сайт (`/?room=КОД`).
+
+### Закрытый режим (`TELEGRAM_ONLY=1`)
+
+Когда `TELEGRAM_ONLY=1` (требует `BOT_TOKEN`, иначе сервер не стартует):
+
+- **Socket.IO** отклоняет подключения без подписанной `initData` с ошибкой `TELEGRAM_REQUIRED` (анонимная сессия не создаётся).
+- **Игровые HTTP-ручки** (`/api/rooms`, `/api/rooms/:code`, `/api/players/:id`, `/api/leaderboard`, `/api/shop/catalog`, `/api/skins/:id` и все `/api/me/*`) принимают только токен сессии игрока, вошедшего через Telegram (`players.telegram_id IS NOT NULL`), иначе возвращают `401 UNAUTHORIZED`. Открытыми остаются только `/api/health` и `/api/config`.
+- **Клиент в обычном браузере** отключает сокет и показывает экран «Игра работает только в Telegram» с кнопкой перехода на `TELEGRAM_APP_URL`. Сама статика (`index.html`, JS/CSS) продолжает отдаваться, потому что WebView Telegram загружает тот же HTTPS-адрес и передаёт `initData` только в хэше URL на клиенте.
 
 ## Шаг 6. Как это проверено
 

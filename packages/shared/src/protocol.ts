@@ -124,6 +124,8 @@ export interface SessionInfo {
   /** Секрет для переподключения: клиент хранит его и шлёт в handshake.auth. */
   token: string;
   playerId: string;
+  /** Сидит ли игрок в комнате на сервере (false после рестарта сервера — клиент сбрасывает мёртвый стол). */
+  inRoom?: boolean;
 }
 
 export interface ClientToServerEvents {

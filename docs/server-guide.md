@@ -66,7 +66,7 @@ export interface ServerToClientEvents {
 **Что такое `ack`.** Это ответ сервера на конкретный запрос, как `return` у функции. Клиент пишет:
 
 ```ts
-const result = await socket.emitWithAck('room:join', { code: 'K7M2Q', name: 'Лёха' });
+const result = await socket.emitWithAck('room:join', { code: 'K7M2Q', name: 'Иван' });
 if (!result.ok) showError(result.error.message);
 ```
 

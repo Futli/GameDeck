@@ -17,6 +17,7 @@ const { app, players, skins, widget } = await buildApp({
   widgetRollIntervalSec: config.widgetRollIntervalSec,
   onReferrerRewarded: (referrer) => void bot?.refreshReferrerWidget(referrer),
   telegramAppUrl: config.telegramAppUrl,
+  telegramOnly: config.telegramOnly,
   // Кнопку «Открыть виджет в чате» в Mini App показываем, только если бот его присылает.
   chatWidget: Boolean(config.telegramBotToken && config.telegramBotPolling && config.telegramChatWidget),
   telegram: config.telegramBotToken
