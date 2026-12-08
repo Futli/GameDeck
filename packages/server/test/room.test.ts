@@ -281,4 +281,43 @@ describe('RoomManager', () => {
       { playerId: 'bob', seat: 1, place: 2 },
     ]);
   });
+
+  it('в одиночной комнате обратный отсчёт не включается ни во время раунда, ни на реванше', () => {
+    const clock = fakeClock();
+    const rooms = new RoomManager(Math.random, clock.now);
+    const room = rooms.create(alice, { gameId: 'crown-anchor' });
+
+    room.startGame('alice', Math.random);
+    expect(room.status).toBe('playing');
+    expect(room.nextDeadline()).toBeNull();
+    expect(room.toView().game?.msLeft).toBeNull();
+
+    // Сколько бы времени ни прошло, одиночного игрока таймер не выгоняет.
+    clock.advance(ROOM_TIMEOUTS.bet * 10);
+    expect(rooms.expire(room, Math.random)).toEqual([]);
+    expect(room.players.has('alice')).toBe(true);
+
+    // После завершения раунда окно реванша тоже без таймера.
+    room.move('alice', { type: 'bet', bets: {} }, Math.random);
+    expect(room.status).toBe('finished');
+    expect(room.toView().readyCheck?.msLeft).toBeNull();
+    expect(room.nextDeadline()).toBeNull();
+  });
+
+  it('при 2+ игроках в «Короне и Якоре» идёт общее время ставок, а при выходе до 1 игрока таймер снимается', () => {
+    const clock = fakeClock();
+    const rooms = new RoomManager(Math.random, clock.now);
+    const room = rooms.create(alice, { gameId: 'crown-anchor' });
+    rooms.join(bob, room.code);
+    startAll(room);
+
+    expect(room.toView().game?.msLeft).toBe(ROOM_TIMEOUTS.bet);
+    expect(room.nextDeadline()).toBe(clock.now() + ROOM_TIMEOUTS.bet);
+
+    // Если второй игрок вышел до ставки — оставшийся один больше не ограничен таймером.
+    rooms.leave('bob');
+    expect(room.status).toBe('playing');
+    expect(room.toView().game?.msLeft).toBeNull();
+    expect(room.nextDeadline()).toBeNull();
+  });
 });

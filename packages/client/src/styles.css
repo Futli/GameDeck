@@ -1661,6 +1661,35 @@ select {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
+.ca-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ca-modal-others {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.ca-result-line {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-result-line--win {
+  color: #7ff09a;
+}
+
+.ca-result-line--lose {
+  color: #ff7a84;
+}
+
 .ca-mat-badge {
   font-size: 0.72rem;
   font-weight: 600;

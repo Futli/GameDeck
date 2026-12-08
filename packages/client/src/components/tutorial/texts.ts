@@ -72,8 +72,8 @@ const ru: Dictionary = {
     'crown-anchor': {
       title: 'Корона и Якорь',
       body: () =>
-        'Выберите номинал фишки и нажмите на нужные символы на поле, затем подтвердите ставку. ' +
-        'Банк бросит три кубика: 1 совпадение платит 1:1, два — 2:1, три — 3:1.',
+        'Выберите номинал фишки, нажмите на нужные символы на поле и подтвердите ставку. ' +
+        'После этого бросаются три кубика: 1 совпадение приносит 1:1, два — 2:1, три — 3:1.',
     },
     'perudo-goal': {
       title: 'Как играть в перудо',
@@ -177,7 +177,7 @@ const en: Dictionary = {
       title: 'Crown & Anchor',
       body: () =>
         'Pick a chip value, tap the symbols you want to back, and confirm your bet. ' +
-        'The bank rolls three dice: 1 match pays 1:1, two pay 2:1, three pay 3:1.',
+        'Three dice are rolled: 1 match pays 1:1, two pay 2:1, three pay 3:1.',
     },
     'perudo-goal': {
       title: 'How to play Perudo',

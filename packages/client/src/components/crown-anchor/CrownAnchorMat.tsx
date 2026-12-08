@@ -15,6 +15,7 @@ export function CrownAnchorMat({ view, player }: Props) {
 
   if (view.phase === 'betting') {
     if (!locked) {
+      if (view.players.length <= 1) return null;
       return <span className="ca-mat-badge ca-mat-badge--wait">{t.flow.thinking}</span>;
     }
     return (
