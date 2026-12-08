@@ -21,7 +21,7 @@ const authDate = String(Math.floor(now.getTime() / 1000));
 let nextId = 1000;
 const tgUser = (extra: Partial<TelegramUser> = {}): TelegramUser => ({
   id: nextId++,
-  first_name: 'Лёха',
+  first_name: 'Иван',
   last_name: 'Тестов',
   photo_url: 'https://t.me/i/userpic/320/test.jpg',
   ...extra,
@@ -70,44 +70,44 @@ describe('игрок из Telegram', () => {
   it('один telegram id — один профиль, имя и аватар обновляются', async () => {
     const user = tgUser();
     const first = await players.resolveTelegram(user, undefined);
-    const second = await players.resolveTelegram({ ...user, first_name: 'Алексей', photo_url: undefined }, undefined);
+    const second = await players.resolveTelegram({ ...user, first_name: 'Пётр', photo_url: undefined }, undefined);
     expect(second.playerId).toBe(first.playerId);
     // Без старого токена — новая сессия, но игрок тот же.
     expect(second.token).not.toBe(first.token);
 
     const profile = await players.profile(first.playerId);
-    expect(profile).toMatchObject({ displayName: 'Алексей Тестов', avatarUrl: null });
+    expect(profile).toMatchObject({ displayName: 'Пётр Тестов', avatarUrl: null });
   });
 
   it('ник по умолчанию — username из Telegram, иначе имя и фамилия', () => {
-    expect(displayNameOf(tgUser({ username: 'lyokha' }))).toBe('lyokha');
-    expect(displayNameOf(tgUser())).toBe('Лёха Тестов');
+    expect(displayNameOf(tgUser({ username: 'player_one' }))).toBe('player_one');
+    expect(displayNameOf(tgUser())).toBe('Иван Тестов');
   });
 
   it('новый игрок получает ник из Telegram и следует за его сменой', async () => {
-    const user = tgUser({ username: 'lyokha' });
+    const user = tgUser({ username: 'player_one' });
     const { playerId } = await players.resolveTelegram(user, undefined);
-    expect((await players.profile(playerId))?.displayName).toBe('lyokha');
+    expect((await players.profile(playerId))?.displayName).toBe('player_one');
 
-    await players.resolveTelegram({ ...user, username: 'lyokha_new' }, undefined);
-    expect((await players.profile(playerId))?.displayName).toBe('lyokha_new');
+    await players.resolveTelegram({ ...user, username: 'player_two' }, undefined);
+    expect((await players.profile(playerId))?.displayName).toBe('player_two');
   });
 
   it('ник, который игрок сменил сам, вход из Telegram не перетирает', async () => {
-    const user = tgUser({ username: 'lyokha' });
+    const user = tgUser({ username: 'player_one' });
     const { playerId } = await players.resolveTelegram(user, undefined);
     await players.rename(playerId, 'Кубист');
 
     await players.resolveTelegram(user, undefined);
-    await players.resolveTelegram({ ...user, username: 'lyokha_new' }, undefined);
+    await players.resolveTelegram({ ...user, username: 'player_two' }, undefined);
     expect((await players.profile(playerId))?.displayName).toBe('Кубист');
   });
 
   it('игрок, вошедший до появления telegram_name, получает свежий ник из Telegram', async () => {
-    const user = tgUser({ username: 'lyokha' });
-    const { playerId } = await players.register({ telegramId: user.id, displayName: 'Лёха Тестов' });
+    const user = tgUser({ username: 'player_one' });
+    const { playerId } = await players.register({ telegramId: user.id, displayName: 'Иван Тестов' });
     await players.resolveTelegram(user, undefined);
-    expect((await players.profile(playerId))?.displayName).toBe('lyokha');
+    expect((await players.profile(playerId))?.displayName).toBe('player_one');
   });
 
   it('анонимный игрок с токеном привязывается к Telegram и не теряет профиль', async () => {
@@ -116,13 +116,13 @@ describe('игрок из Telegram', () => {
     expect(linked).toEqual(anon);
     expect(await players.avatarUrl(anon.playerId)).toBe('https://t.me/i/userpic/320/test.jpg');
     // У анонима было имя по умолчанию — теперь ник из Telegram.
-    expect((await players.profile(anon.playerId))?.displayName).toBe('Лёха Тестов');
+    expect((await players.profile(anon.playerId))?.displayName).toBe('Иван Тестов');
   });
 
   it('имя, выбранное в браузере, при привязке к Telegram сохраняется', async () => {
-    const anon = await players.register({ displayName: 'Лёха из браузера' });
-    await players.resolveTelegram(tgUser({ username: 'lyokha' }), anon.token);
-    expect((await players.profile(anon.playerId))?.displayName).toBe('Лёха из браузера');
+    const anon = await players.register({ displayName: 'Иван из браузера' });
+    await players.resolveTelegram(tgUser({ username: 'player_one' }), anon.token);
+    expect((await players.profile(anon.playerId))?.displayName).toBe('Иван из браузера');
   });
 
   it('чужой токен не перепривязывает уже привязанного игрока', async () => {
@@ -163,7 +163,7 @@ describe('вход через Telegram по сокету', () => {
   it('проверенный игрок садится за стол со своим аватаром', async () => {
     const socket = open({ initData: initDataFor(tgUser()) });
     await new Promise<SessionInfo>((resolve) => socket.once('session', resolve));
-    const result = await socket.emitWithAck('room:create', { name: 'Лёха' });
+    const result = await socket.emitWithAck('room:create', { name: 'Иван' });
     expect(result.ok).toBe(true);
     const room = (result as { data: RoomView }).data;
     expect(room.players[0]?.avatarUrl).toBe('https://t.me/i/userpic/320/test.jpg');
@@ -174,5 +174,79 @@ describe('вход через Telegram по сокету', () => {
     const socket = open({ initData: forged });
     const error = await new Promise<Error>((resolve) => socket.once('connect_error', resolve));
     expect(error.message).toBe('TELEGRAM_AUTH_FAILED');
+  });
+});
+
+describe('закрытый режим TELEGRAM_ONLY', () => {
+  let url: string;
+  let close: () => Promise<void>;
+  let anonToken: string;
+  const sockets: Socket[] = [];
+
+  beforeAll(async () => {
+    const { db } = await testDatabase();
+    const built = await buildApp({
+      db,
+      telegram: { botToken: BOT_TOKEN, maxAgeSec: 10 ** 9 },
+      telegramAppUrl: 'https://t.me/example_bot/play',
+      telegramOnly: true,
+    });
+    anonToken = (await built.players.register()).token;
+    await built.app.listen({ host: '127.0.0.1', port: 0 });
+    url = `http://127.0.0.1:${(built.app.server.address() as AddressInfo).port}`;
+    close = () => built.app.close();
+  });
+
+  afterAll(async () => {
+    sockets.forEach((s) => s.disconnect());
+    await close();
+  });
+
+  const open = (auth: Record<string, unknown>) => {
+    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = connect(url, {
+      auth,
+      transports: ['websocket'],
+    });
+    sockets.push(socket);
+    return socket;
+  };
+
+  it('без BOT_TOKEN сервер отказывается запускаться в режиме TELEGRAM_ONLY', async () => {
+    const { db } = await testDatabase();
+    await expect(buildApp({ db, telegramOnly: true })).rejects.toThrow(/BOT_TOKEN/);
+  });
+
+  it('отклоняет браузерный сокет без initData и старый анонимный токен', async () => {
+    const bare = open({});
+    expect((await new Promise<Error>((resolve) => bare.once('connect_error', resolve))).message).toBe(
+      'TELEGRAM_REQUIRED',
+    );
+
+    const withAnonToken = open({ token: anonToken });
+    expect((await new Promise<Error>((resolve) => withAnonToken.once('connect_error', resolve))).message).toBe(
+      'TELEGRAM_REQUIRED',
+    );
+  });
+
+  it('закрывает игровые HTTP-ручки от браузера и анонимных токенов, оставляя health и config', async () => {
+    expect((await fetch(`${url}/api/health`)).status).toBe(200);
+    const cfg = (await (await fetch(`${url}/api/config`)).json()) as Record<string, unknown>;
+    expect(cfg).toMatchObject({ telegramOnly: true, telegramAppUrl: 'https://t.me/example_bot/play' });
+
+    for (const path of ['/api/rooms', '/api/leaderboard', '/api/shop/catalog', '/api/me']) {
+      expect((await fetch(`${url}${path}`)).status).toBe(401);
+      expect((await fetch(`${url}${path}`, { headers: { authorization: `Bearer ${anonToken}` } })).status).toBe(401);
+    }
+  });
+
+  it('пускает игрока с подписанной initData на сокет и в HTTP API', async () => {
+    const socket = open({ initData: initDataFor(tgUser()) });
+    const session = await new Promise<SessionInfo>((resolve) => socket.once('session', resolve));
+    const auth = { authorization: `Bearer ${session.token}` };
+
+    expect((await fetch(`${url}/api/me`, { headers: auth })).status).toBe(200);
+    expect((await fetch(`${url}/api/rooms`, { headers: auth })).status).toBe(200);
+    expect((await fetch(`${url}/api/leaderboard`, { headers: auth })).status).toBe(200);
+    expect((await fetch(`${url}/api/shop/catalog`, { headers: auth })).status).toBe(200);
   });
 });

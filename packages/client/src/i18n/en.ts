@@ -19,6 +19,9 @@ export const en: Messages = {
   app: {
     connecting: 'Connecting to the server…',
     telegramAuthFailed: 'Could not verify your Telegram login. Close the game and open it again.',
+    telegramOnlyTitle: 'This game works only in Telegram',
+    telegramOnlyBody: 'Open GameDeck through the Telegram bot to access your profile, rooms and rewards.',
+    telegramOnlyOpen: 'Open in Telegram',
     kicked: 'The host removed you from the room',
     kickedTimeout: 'Time to answer ran out — you left the room',
   },
@@ -30,7 +33,7 @@ export const en: Messages = {
 
   lobby: {
     yourName: 'Your name',
-    namePlaceholder: 'For example, Alex',
+    namePlaceholder: 'For example, Captain',
     whatToPlay: 'What are we playing',
     gameAria: 'Game',
     playersRange: (min, max) => `${min}–${max} players`,
@@ -243,6 +246,7 @@ export const enErrors: Partial<Record<string, string>> = {
   INTERNAL: 'Something went wrong',
   BAD_REQUEST: 'Invalid data',
   UNAUTHORIZED: 'Session required',
+  TELEGRAM_REQUIRED: 'This game works only in Telegram',
   PLAYER_NOT_FOUND: 'Player not found',
   NOT_FOUND: 'Player not found',
   ROOM_NOT_FOUND: 'Room not found',

@@ -38,7 +38,7 @@ async function setup(rng: Rng, intervalSec = 60) {
   const players = new PlayerService(db, 500);
   const skins = new SkinService(db);
   const widget = new WidgetService(db, players, skins, rng, intervalSec);
-  const user = { id: nextTelegramId++, first_name: 'Лёха' };
+  const user = { id: nextTelegramId++, first_name: 'Иван' };
   return { db, players, skins, widget, user, playerId: await players.ensureTelegramPlayer(user) };
 }
 

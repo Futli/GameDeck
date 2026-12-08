@@ -233,16 +233,24 @@ describe('socket protocol', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
   });
 
-  it('переподключение по токену возвращает игрока в комнату', async () => {
+  it('переподключение по токену возвращает игрока в комнату и сообщает inRoom', async () => {
     const a = await client();
+    expect(a.session.inRoom).toBe(false);
     const room = await call<RoomView>(a.socket.emitWithAck('room:create', { name: 'Алиса' }));
     a.socket.disconnect();
 
     const again = await client(a.session.token);
     expect(again.session.playerId).toBe(a.session.playerId);
+    expect(again.session.inRoom).toBe(true);
     const state = await again.firstState;
     expect(state.code).toBe(room.code);
     expect(state.players[0]?.connected).toBe(true);
+
+    // После выхода (или рестарта сервера) повторная сессия сообщает inRoom: false.
+    await call(again.socket.emitWithAck('room:leave'));
+    again.socket.disconnect();
+    const afterLeave = await client(a.session.token);
+    expect(afterLeave.session.inRoom).toBe(false);
   });
 
   it('кикнутый игрок получает room:kicked', async () => {

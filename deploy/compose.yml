@@ -34,6 +34,8 @@ services:
       # Вход через Telegram Mini App. Пусто — игра работает только как сайт.
       BOT_TOKEN: ${BOT_TOKEN:-}
       TELEGRAM_APP_URL: ${TELEGRAM_APP_URL:-}
+      # 1 — закрыть доступ из обычного браузера, пускать только через Telegram Mini App.
+      TELEGRAM_ONLY: ${TELEGRAM_ONLY:-}
       # Бот с виджетом «Кубик удачи»: 1 — сервер сам получает сообщения бота.
       TELEGRAM_BOT_POLLING: ${TELEGRAM_BOT_POLLING:-}
       # Виджет «Кубик удачи» в чате с ботом: 0 — не присылать, вести в Mini App.

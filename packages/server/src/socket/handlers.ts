@@ -34,6 +34,8 @@ export interface HandlerDeps {
   rng: Rng;
   disconnectGraceMs: number;
   telegram?: { botToken: string; maxAgeSec: number };
+  /** Закрытый режим (TELEGRAM_ONLY=1): без подписанной initData подключение отклоняется. */
+  telegramOnly?: boolean;
   /** Рефералка: приглашение в комнату засчитывается так же, как реферальная ссылка на бота. */
   referrals: Pick<WidgetService, 'setReferrerId' | 'claimReferral'>;
   /** Пригласивший получил награду за друга: бот обновит его виджет. */
@@ -178,6 +180,7 @@ export function registerSocketHandlers(deps: HandlerDeps): () => void {
       }
       log.warn('initData пришла, но BOT_TOKEN не задан — вход через Telegram выключен');
     }
+    if (deps.telegramOnly) throw new AppError('TELEGRAM_REQUIRED', 'Игра работает только в Telegram');
     return players.resolveSession(auth?.token);
   };
 
@@ -189,6 +192,9 @@ export function registerSocketHandlers(deps: HandlerDeps): () => void {
       socket.data.token = session.token;
       next();
     } catch (err) {
+      if (err instanceof AppError && err.code === 'TELEGRAM_REQUIRED') {
+        return next(new Error('TELEGRAM_REQUIRED'));
+      }
       if (err instanceof InitDataError) {
         log.warn({ reason: err.message }, 'telegram auth failed');
         return next(new Error('TELEGRAM_AUTH_FAILED'));
@@ -200,13 +206,13 @@ export function registerSocketHandlers(deps: HandlerDeps): () => void {
 
   io.on('connection', (socket) => {
     const playerId = socket.data.playerId;
-    socket.emit('session', { token: socket.data.token, playerId });
     void socket.join(playerChannel(playerId));
 
     // Переподключение: вернуть игрока в его комнату.
     clearTimeout(leaveTimers.get(playerId));
     leaveTimers.delete(playerId);
     const current = rooms.roomOf(playerId);
+    socket.emit('session', { token: socket.data.token, playerId, inRoom: Boolean(current) });
     if (current) {
       void socket.join(roomChannel(current.code));
       current.setConnected(playerId, true);

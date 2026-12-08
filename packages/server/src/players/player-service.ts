@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { parseDiceStyle, type DiceStyle, type MyProfile, type SessionInfo } from '@gamedeck/shared';
-import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import {
   coinTransactions,
@@ -57,6 +57,17 @@ export class PlayerService {
       .select({ playerId: sessions.playerId })
       .from(sessions)
       .where(eq(sessions.tokenHash, hashToken(token)));
+    return found?.playerId ?? null;
+  }
+
+  /** Поиск сессии только среди игроков, вошедших через Telegram (для режима TELEGRAM_ONLY). */
+  async findTelegramPlayerId(token: unknown): Promise<string | null> {
+    if (typeof token !== 'string' || token.length === 0) return null;
+    const [found] = await this.db
+      .select({ playerId: sessions.playerId })
+      .from(sessions)
+      .innerJoin(players, eq(players.id, sessions.playerId))
+      .where(and(eq(sessions.tokenHash, hashToken(token)), isNotNull(players.telegramId)));
     return found?.playerId ?? null;
   }
 

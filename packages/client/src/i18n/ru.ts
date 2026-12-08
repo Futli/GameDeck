@@ -29,6 +29,9 @@ export const ru = {
   app: {
     connecting: 'Подключаемся к серверу…',
     telegramAuthFailed: 'Не удалось проверить вход через Telegram. Закройте и откройте игру заново.',
+    telegramOnlyTitle: 'Игра работает только в Telegram',
+    telegramOnlyBody: 'Откройте GameDeck через бота в Telegram — там доступны ваш профиль, комнаты и награды.',
+    telegramOnlyOpen: 'Открыть в Telegram',
     kicked: 'Хост исключил вас из комнаты',
     kickedTimeout: 'Время на ответ вышло — вы вышли из комнаты',
   },
@@ -41,7 +44,7 @@ export const ru = {
 
   lobby: {
     yourName: 'Ваше имя',
-    namePlaceholder: 'Например, Лёха',
+    namePlaceholder: 'Например, Капитан',
     whatToPlay: 'Во что играем',
     gameAria: 'Игра',
     playersRange: (min: number, max: number) => `${min}–${max} игроков`,

@@ -37,15 +37,22 @@ export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
 socket.on('connect', () => setState({ connected: true }));
 socket.on('connect_error', (err) => {
   // Ошибка из middleware сервера: Socket.IO сам больше не переподключается.
-  if (err.message === 'TELEGRAM_AUTH_FAILED') {
+  if (err.message === 'TELEGRAM_REQUIRED') {
+    setState({ telegramRequired: true, connected: false, room: null, lastMatch: null });
+    socket.disconnect();
+  } else if (err.message === 'TELEGRAM_AUTH_FAILED') {
     setState({ notice: t().app.telegramAuthFailed });
   }
 });
 
-// Ссылка на Mini App для приглашений. Не пришла — ничего страшного, пригласим ссылкой на сайт.
+// Настройки сервера: ссылка на Mini App, виджет и закрытый режим «только Telegram».
 fetch('/api/config')
-  .then((r) => r.json() as Promise<{ telegramAppUrl: string | null; chatWidget: boolean }>)
-  .then(({ telegramAppUrl, chatWidget }) => setState({ telegramAppUrl, chatWidget }))
+  .then((r) => r.json() as Promise<{ telegramAppUrl: string | null; chatWidget: boolean; telegramOnly?: boolean }>)
+  .then(({ telegramAppUrl, chatWidget, telegramOnly }) => {
+    const telegramRequired = Boolean(telegramOnly && !tg);
+    setState({ telegramAppUrl, chatWidget, ...(telegramRequired ? { telegramRequired: true } : {}) });
+    if (telegramRequired) socket.disconnect();
+  })
   .catch(() => {});
 socket.on('disconnect', () => setState({ connected: false }));
 
@@ -84,14 +91,15 @@ export async function http<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
-socket.on('session', ({ token, playerId }) => {
+socket.on('session', ({ token, playerId, inRoom }) => {
   try {
     localStorage.setItem(TOKEN_KEY, token);
   } catch {
     // приватный режим: сессия проживёт до закрытия вкладки
   }
   sessionToken = token;
-  setState({ playerId });
+  // После рестарта сервера комнат в памяти нет: сбрасываем устаревший стол, чтобы не застрять на нём.
+  setState(inRoom === false ? { playerId, room: null, lastMatch: null } : { playerId });
   loadProfile();
 });
 
@@ -119,7 +127,11 @@ async function call<T>(event: keyof ClientToServerEvents, ...args: unknown[]): P
   ) => Promise<AckResult<T>>;
   const result = await emit(event, ...args);
   if (!result.ok) {
-    setState({ notice: errorText(result.error.code, result.error.message) });
+    // Сервер считает, что мы не в комнате — возвращаем на главную вместо мёртвого стола.
+    setState({
+      notice: errorText(result.error.code, result.error.message),
+      ...(result.error.code === 'NOT_IN_ROOM' ? { room: null, lastMatch: null } : {}),
+    });
     throw Object.assign(new Error(result.error.message), { code: result.error.code });
   }
   setState({ notice: null });
