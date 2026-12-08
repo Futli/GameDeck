@@ -108,7 +108,11 @@ export function RollModal({ room, view, myId }: { room: RoomView; view: PerudoVi
         ))}
       </ul>
 
-      <TimerBar msLeft={room.game?.msLeft ?? null} total={ROOM_TIMEOUTS.roll} label={t.flow.rollOrOut} />
+      <TimerBar
+        msLeft={room.game?.msLeft ?? null}
+        total={ROOM_TIMEOUTS.roll}
+        label={rolled ? t.flow.waitOthersTimer : t.flow.rollOrOut}
+      />
 
       <div className="sheet-actions">
         {/* Пока стакан трясётся, кнопка остаётся на месте (неактивной): окно не меняет высоту дважды. */}

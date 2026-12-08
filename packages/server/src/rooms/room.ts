@@ -166,6 +166,7 @@ export class Room {
   removePlayer(id: string): void {
     if (!this.players.delete(id)) return;
     this.check?.ready.delete(id);
+    if (this.check && this.players.size <= 1) this.check.deadline = null;
 
     if (this.game && this.status === 'playing') {
       this.game.leavers.push(id);
@@ -405,7 +406,9 @@ export class Room {
   }
 
   private openCheck(reason: ReadyCheck['reason'], timeout: number): void {
-    this.check = { reason, ready: new Set(), deadline: this.clock() + timeout, expected: this.players.size };
+    // В одиночной комнате никто никого не ждёт — обратный отсчёт не включаем (см. docs/practices/timers.md).
+    const deadline = this.players.size > 1 ? this.clock() + timeout : null;
+    this.check = { reason, ready: new Set(), deadline, expected: this.players.size };
   }
 
   private everyoneReady(): boolean {
@@ -443,22 +446,28 @@ export class Room {
   }
 
   /**
-   * Завести таймер хода. Ход перешёл (fresh) или сменился тот, кого ждём, — время
-   * заново. Пока все вместе бросают кубики, каждый бросок таймер не продлевает.
+   * Завести таймер хода. В одиночной комнате (players.size <= 1) таймер не идёт:
+   * ждать некого. При 2+ игроках: в общей фазе (awaiting) время общее для всех и
+   * ходы его не продлевают; в пошаговой фазе (currentPlayer) время личное для ходящего.
    */
   private armTimer(fresh: boolean): void {
     const game = this.game;
     if (!game) return;
-    if (this.status !== 'playing') {
+    if (this.status !== 'playing' || this.players.size <= 1) {
       game.timer = null;
       return;
     }
     const together = (game.module.awaiting?.(game.state) ?? []).length > 0;
     const waitingFor = together ? '*' : (game.module.currentPlayer(game.state) ?? '');
+    if (!waitingFor) {
+      game.timer = null;
+      return;
+    }
     if (game.timer?.waitingFor === waitingFor && !(fresh && !together)) return;
+    const timeout = together ? (game.module.awaitingTimeoutMs ?? ROOM_TIMEOUTS.roll) : ROOM_TIMEOUTS.turn;
     game.timer = {
       waitingFor,
-      deadline: this.clock() + (together ? ROOM_TIMEOUTS.roll : ROOM_TIMEOUTS.turn),
+      deadline: this.clock() + timeout,
     };
   }
 

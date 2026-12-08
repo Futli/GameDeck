@@ -151,6 +151,7 @@ export const crownAnchor: GameModule<CrownAnchorState, CrownAnchorMove> = {
   title: 'Корона и Якорь',
   minPlayers: 1,
   maxPlayers: 6,
+  awaitingTimeoutMs: 30_000,
   moveSchema: crownAnchorMoveSchema,
 
   start(playerIds) {

@@ -16,20 +16,57 @@ function Outcome({ room, myId, lastMatch }: { room: RoomView; myId: string; last
   const coins = lastMatch?.players.find((p) => p.playerId === myId)?.coins ?? ca?.results[myId]?.net ?? 0;
 
   if (ca) {
+    const myRes = ca.results[myId];
+    const staked = myRes?.staked ?? 0;
     const won = coins > 0;
     const lost = coins < 0;
+    const nameOf = (id: string) => room.players.find((p) => p.id === id)?.name ?? t.flow.someone;
+    const otherEntries = Object.entries(ca.results)
+      .filter(([id]) => id !== myId)
+      .sort(([, a], [, b]) => b.net - a.net);
+
+    const headline =
+      staked === 0 && coins === 0
+        ? t.crownAnchor.outcomeNoBet
+        : won
+          ? t.crownAnchor.outcomeWin(coins)
+          : lost
+            ? t.crownAnchor.outcomeLose(Math.abs(coins))
+            : t.crownAnchor.outcomePush;
+
     return (
       <div className={won ? 'outcome outcome--win' : 'outcome outcome--lose'}>
         <div className="outcome-icon" aria-hidden>
-          {won ? '🏆' : lost ? '⚓' : '🎲'}
+          {won ? '🏆' : '🎲'}
         </div>
-        <div className="outcome-text">
-          {won ? t.crownAnchor.outcomeWin : lost ? t.crownAnchor.bankWon : t.crownAnchor.outcomePush}
-        </div>
-        {coins !== 0 && (
-          <div className={coins > 0 ? 'delta up' : 'delta down'}>
-            {coins > 0 ? '+' : ''}
-            {t.table.coins(coins)}
+        <div className="outcome-text">{headline}</div>
+        {otherEntries.length > 0 && (
+          <div className="ca-modal-others">
+            {otherEntries.map(([id, res]) => {
+              const name = nameOf(id);
+              const line =
+                res.staked === 0
+                  ? t.crownAnchor.playerNoBet(name)
+                  : res.net > 0
+                    ? t.crownAnchor.playerWon(name, res.net)
+                    : res.net < 0
+                      ? t.crownAnchor.playerLost(name, Math.abs(res.net))
+                      : t.crownAnchor.playerPush(name);
+              return (
+                <div
+                  key={id}
+                  className={
+                    res.net > 0
+                      ? 'ca-result-line ca-result-line--win'
+                      : res.net < 0
+                        ? 'ca-result-line ca-result-line--lose'
+                        : 'ca-result-line muted'
+                  }
+                >
+                  {line}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -133,7 +170,7 @@ export function ReadyCheckModal({
       <TimerBar
         msLeft={check.msLeft}
         total={rematch ? ROOM_TIMEOUTS.rematch : ROOM_TIMEOUTS.start}
-        label={t.flow.answerOrLeave}
+        label={iAmReady ? t.flow.waitOthersTimer : t.flow.answerOrLeave}
       />
       {check.hostDecides && <p className="muted center">{enough ? t.flow.hostDecides : t.flow.notEnough}</p>}
 

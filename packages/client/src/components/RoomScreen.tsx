@@ -87,8 +87,8 @@ export function RoomScreen({ room }: { room: RoomView }) {
         {room.status === 'playing' && crownAnchor && crownAnchor.phase === 'betting' && (
           <TimerBar
             msLeft={room.game?.msLeft ?? null}
-            total={ROOM_TIMEOUTS.roll}
-            label={crownAnchor.locked.includes(myId) ? t.crownAnchor.waitingOthers : t.crownAnchor.placeBetsTimer}
+            total={ROOM_TIMEOUTS.bet}
+            label={crownAnchor.locked.includes(myId) ? t.flow.waitOthersTimer : t.crownAnchor.placeBetsTimer}
           />
         )}
         {perudo && !rolling && <PerudoControls view={perudo} me={me} myTurn={myTurn} />}

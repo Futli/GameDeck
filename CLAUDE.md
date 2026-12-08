@@ -16,6 +16,7 @@
 | [docs/principles.md](docs/principles.md)                                                                                                     | менять поведение продукта            |
 | [docs/practices/working-with-owner.md](docs/practices/working-with-owner.md)                                                                 | браться за любую просьбу             |
 | [docs/practices/code.md](docs/practices/code.md)                                                                                             | писать код или тесты, добавлять игру |
+| [docs/practices/timers.md](docs/practices/timers.md)                                                                                         | добавлять или менять таймеры в играх |
 | [docs/practices/git.md](docs/practices/git.md)                                                                                               | ветку, коммит, пуш или PR            |
 | [docs/server-guide.md](docs/server-guide.md), [docs/database-guide.md](docs/database-guide.md), [docs/client-guide.md](docs/client-guide.md) | работу в соответствующем пакете      |
 | [docs/skins-guide.md](docs/skins-guide.md)                                                                                                   | генератор скинов, владение, передачу |
