@@ -26,6 +26,7 @@ export const en: Messages = {
   games: {
     'dice-high': { title: 'Dice Roll', hint: 'Everyone rolls a die, the highest roll wins' },
     perudo: { title: 'Perudo', hint: 'Dice under cups, bids on the whole table and “Liar!”' },
+    'crown-anchor': { title: 'Crown & Anchor', hint: 'Bet coins on 6 symbols against the bank and roll three dice' },
   },
 
   lobby: {
@@ -233,6 +234,34 @@ export const en: Messages = {
     waitTurn: 'Waiting for another player’s move',
     bidText: (quantity, face) => `${quantity} ${pluralEn(quantity, ...FACES[face]!)}`,
   },
+
+  crownAnchor: {
+    symbols: {
+      crown: 'Crown',
+      spade: 'Spade',
+      heart: 'Heart',
+      anchor: 'Anchor',
+      diamond: 'Diamond',
+      club: 'Club',
+    },
+    bettingTitle: 'Bets against the bank',
+    lockedCount: (done, total) => `Ready: ${done} of ${total}`,
+    bankRoll: 'Bank roll',
+    bankWon: 'Bank won',
+    outcomeWin: 'You beat the bank!',
+    outcomePush: 'Break even',
+    balance: 'Balance',
+    yourBet: 'Bet',
+    chipAria: 'Chip value',
+    clear: 'Clear',
+    placeBet: (n) => `Place bet (${n} ${pluralEn(n, 'coin', 'coins')})`,
+    rollFree: 'Roll without bet',
+    passShort: 'no bet',
+    placeBetsTimer: 'Place your bets on symbols',
+    waitingOthers: 'Bet locked — waiting for the others…',
+    noCoinsHint: 'No coins yet — get some in Lucky Dice on the home screen or roll without a bet',
+    payoutRule: 'Payouts: 1 match — 1:1 · 2 — 2:1 · 3 — 3:1',
+  },
 };
 
 /**
@@ -260,6 +289,9 @@ export const enErrors: Partial<Record<string, string>> = {
   GAME_OVER: 'The game is already over',
   NOT_YOUR_TURN: 'It’s not your turn',
   BAD_MOVE: 'Unknown move',
+  NOT_IN_GAME: 'You are not in this round',
+  ALREADY_BET: 'Your bet is already locked in',
+  BET_TOO_HIGH: 'Bet exceeds the round limit',
   BAD_BID: 'This bid is not allowed',
   NO_BID: 'Nobody has bid yet',
   OWN_BID: 'You can’t challenge your own bid',

@@ -142,11 +142,13 @@ export class StatsService {
 }
 
 /**
- * Ставка: каждый проигравший (в том числе ушедший из партии) отдаёт stake монет,
- * победитель забирает весь банк. Кому не хватает монет, отдаёт сколько есть —
- * баланс в минус не уходит. Возвращает изменение баланса по игрокам.
+ * Ставка: в обычных играх каждый проигравший отдаёт stake монет победителю; в играх против
+ * банка-сервера (result.bankSettlement) каждый игрок рассчитывается с банком по своей ставке.
+ * Баланс проверяется под FOR UPDATE и никогда не уходит в минус.
  */
 async function settleStake(tx: Tx, result: MatchResult, matchId: string): Promise<Map<string, number>> {
+  if (result.bankSettlement) return settleBank(tx, result.bankSettlement, matchId);
+
   const delta = new Map<string, number>();
   const { stake, winnerId } = result;
   if (stake <= 0 || !winnerId || !result.players.some((p) => p.playerId === winnerId)) return delta;
@@ -164,6 +166,30 @@ async function settleStake(tx: Tx, result: MatchResult, matchId: string): Promis
   if (pot > 0) {
     await changeCoins(tx, winnerId, pot, 'match_win', matchId);
     delta.set(winnerId, pot);
+  }
+  return delta;
+}
+
+/** Расчёт с банком-сервером: прибыль начисляется как match_win, проигрыш списывается как match_stake. */
+async function settleBank(
+  tx: Tx,
+  settlement: Record<string, { staked: number; net: number }>,
+  matchId: string,
+): Promise<Map<string, number>> {
+  const delta = new Map<string, number>();
+  for (const [playerId, { staked, net }] of Object.entries(settlement)) {
+    if (staked <= 0) continue;
+    const [row] = await tx.select({ coins: players.coins }).from(players).where(eq(players.id, playerId)).for('update');
+    const available = row?.coins ?? 0;
+    // Защита от гонки (если игрок успел потратить монеты в другой вкладке): масштабируем итог к доступным монетам.
+    const effectiveNet = available >= staked ? net : Math.trunc((net * available) / staked);
+    if (effectiveNet > 0) {
+      await changeCoins(tx, playerId, effectiveNet, 'match_win', matchId);
+      delta.set(playerId, effectiveNet);
+    } else if (effectiveNet < 0) {
+      await changeCoins(tx, playerId, effectiveNet, 'match_stake', matchId);
+      delta.set(playerId, effectiveNet);
+    }
   }
   return delta;
 }

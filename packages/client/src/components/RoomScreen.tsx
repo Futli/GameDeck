@@ -1,9 +1,11 @@
-import { ROOM_TIMEOUTS, type RoomView } from '@gamedeck/shared';
+import { ROOM_TIMEOUTS, games, type RoomView } from '@gamedeck/shared';
 import { useState } from 'react';
 import { api } from '../lib/socket';
 import { useClientState } from '../lib/store';
 import { inviteLink as makeInviteLink, shareInvite, tg } from '../lib/telegram';
 import { useT } from '../i18n';
+import { CrownAnchorControls } from './crown-anchor/CrownAnchorControls';
+import { crownAnchorView } from './crown-anchor/view';
 import { HostPanel } from './HostPanel';
 import { ReadyCheckModal } from './modals/ReadyCheckModal';
 import { RollModal } from './modals/RollModal';
@@ -28,8 +30,10 @@ export function RoomScreen({ room }: { room: RoomView }) {
   const canEdit = isHost && room.status !== 'playing';
   const myTurn = room.game?.currentPlayerId === myId && room.status === 'playing';
   const perudo = room.status === 'playing' ? perudoView(room) : undefined;
-  // Все вместе бросают кубики в начале раунда — ходов по очереди сейчас нет.
-  const rolling = room.status === 'playing' && (room.game?.awaiting.length ?? 0) > 0;
+  const crownAnchor = room.status !== 'lobby' ? crownAnchorView(room) : undefined;
+  // Все вместе бросают кубики в начале раунда перудо — ходов по очереди сейчас нет.
+  const rolling = room.status === 'playing' && !!perudo && (room.game?.awaiting.length ?? 0) > 0;
+  const minPlayers = games[room.settings.gameId]?.minPlayers ?? 2;
   const currentName = room.players.find((p) => p.id === room.game?.currentPlayerId)?.name;
 
   // У комнаты с паролем он едет в ссылке: друг войдёт, не вводя его.
@@ -80,7 +84,15 @@ export function RoomScreen({ room }: { room: RoomView }) {
             label={myTurn ? t.room.yourTurn : t.room.turnOf(currentName ?? '—')}
           />
         )}
+        {room.status === 'playing' && crownAnchor && crownAnchor.phase === 'betting' && (
+          <TimerBar
+            msLeft={room.game?.msLeft ?? null}
+            total={ROOM_TIMEOUTS.roll}
+            label={crownAnchor.locked.includes(myId) ? t.crownAnchor.waitingOthers : t.crownAnchor.placeBetsTimer}
+          />
+        )}
         {perudo && !rolling && <PerudoControls view={perudo} me={me} myTurn={myTurn} />}
+        {crownAnchor && <CrownAnchorControls key={room.status} view={crownAnchor} me={me} />}
         {myTurn && room.game?.gameId === 'dice-high' && (
           <button className="primary big" onClick={() => void api.roll().catch(ignore)}>
             {t.room.roll}
@@ -90,7 +102,7 @@ export function RoomScreen({ room }: { room: RoomView }) {
         {isHost && room.status !== 'playing' && !room.readyCheck && (
           <button
             className="primary big"
-            disabled={room.players.length < 2}
+            disabled={room.players.length < minPlayers}
             onClick={() => void api.startGame().catch(ignore)}
           >
             {t.room.start}

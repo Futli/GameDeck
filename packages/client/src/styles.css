@@ -1582,3 +1582,227 @@ select {
     animation-name: fade-in;
   }
 }
+
+/* Игра «Корона и Якорь» (Crown & Anchor): интерактивное поле 128×96, фишки и бросок банка. */
+.ca-pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+.ca-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ca-rolled-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ca-rolled-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.ca-die-result {
+  width: 42px;
+  height: 42px;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.ca-mat-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 19, 27, 0.76);
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-mat-badge--wait {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ca-mat-badge--win {
+  color: #7ff09a;
+}
+
+.ca-mat-badge--lose {
+  color: #ff7a84;
+}
+
+.ca-controls {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 auto;
+}
+
+.ca-board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.ca-board-img {
+  width: 100%;
+  height: 100%;
+}
+
+.ca-cells {
+  position: absolute;
+  inset: 3.5% 2.8%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3% 2.4%;
+}
+
+.ca-cell {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease-out),
+    border-color var(--dur-press) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.ca-cell:hover:not(:disabled) {
+  background: rgba(255, 224, 116, 0.14);
+  border-color: rgba(255, 224, 116, 0.55);
+}
+
+.ca-cell:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ca-cell--readonly {
+  cursor: default;
+}
+
+.ca-cell--staked {
+  border-color: rgba(255, 200, 0, 0.85);
+  background: rgba(255, 200, 0, 0.08);
+}
+
+.ca-cell--hit {
+  border-color: #7ff09a;
+  background: rgba(127, 240, 154, 0.18);
+  box-shadow: inset 0 0 12px rgba(127, 240, 154, 0.35);
+}
+
+.ca-cell-label {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(15, 19, 27, 0.72);
+  color: #f6eedb;
+}
+
+.ca-cell-mult {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #18c447;
+  color: #0b1410;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-cell-bet {
+  align-self: flex-end;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #d89624;
+  color: #151924;
+  border: 1px solid #ffe074;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-status-bar b {
+  color: var(--text);
+}
+
+.ca-chips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ca-chip {
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-chip--active {
+  background: #d89624;
+  color: #151924;
+  border-color: #ffe074;
+}
+
+.ca-chip:disabled {
+  opacity: 0.35;
+}
+
+.ca-submit-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ca-zero-hint,
+.ca-payout-rule {
+  margin: 0;
+  font-size: 0.8rem;
+}
