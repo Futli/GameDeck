@@ -1,6 +1,7 @@
 import {
   CROWN_ANCHOR_SYMBOLS,
   defaultCrownAnchorBoard,
+  defaultCrownAnchorDiceSheet,
   defaultCrownAnchorDie,
   generateCrownAnchorBoard,
   generateCrownAnchorDice,
@@ -45,13 +46,16 @@ export function nextCrownAnchorHistory(
 
 const boardCache = new Map<string, string>();
 const diceCache = new Map<string, Record<CrownAnchorSymbol, string>>();
+let defaultDiceSheetUrl: string | null = null;
 
-/** Data URL поля 128×96: сгенерированный скин (если у игрока надет коврик) или дефолтная морская парусина. */
-export function crownAnchorBoardUrl(matSkin?: SkinSeed): string {
-  const key = matSkin ? `${matSkin.rarity}:${matSkin.seed}` : 'default';
+/** Data URL поля 128×96: сгенерированный скин поля «Короны и Якоря» или дефолтная морская парусина. */
+export function crownAnchorBoardUrl(boardSkin?: SkinSeed): string {
+  const key = boardSkin ? `${boardSkin.rarity}:${boardSkin.seed}` : 'default';
   const hit = boardCache.get(key);
   if (hit) return hit;
-  const img = matSkin ? generateCrownAnchorBoard(matSkin.seed, matSkin.rarity).render() : defaultCrownAnchorBoard();
+  const img = boardSkin
+    ? generateCrownAnchorBoard(boardSkin.seed, boardSkin.rarity).render()
+    : defaultCrownAnchorBoard();
   const url = pixelImageToDataUrl(img);
   boardCache.set(key, url);
   return url;
@@ -70,4 +74,10 @@ export function crownAnchorDiceUrls(diceSkin?: SkinSeed): Record<CrownAnchorSymb
   });
   diceCache.set(key, map);
   return map;
+}
+
+/** Data URL листа 3×2 всех 6 граней дефолтного костяного кубика для превью в «Моих скинах». */
+export function defaultCrownAnchorDiceSheetUrl(): string {
+  if (!defaultDiceSheetUrl) defaultDiceSheetUrl = pixelImageToDataUrl(defaultCrownAnchorDiceSheet());
+  return defaultDiceSheetUrl;
 }

@@ -56,6 +56,29 @@ describe('скины: выпуск, надевание, подарок', () => {
     expect(await skins.equipped(alice)).toEqual({});
   });
 
+  it('скины «Короны и Якоря» надеваются отдельно от коврика и обычных кубиков', async () => {
+    const alice = await newPlayer();
+    const mat = await skins.mint(alice, 'mat', 'rare', { source: 'drop' });
+    const board = await skins.mint(alice, 'crown-anchor-board', 'epic', { source: 'drop' });
+    const caDice = await skins.mint(alice, 'crown-anchor-dice', 'common', { source: 'drop' });
+
+    await skins.equip(alice, mat.id);
+    await skins.equip(alice, board.id);
+    await skins.equip(alice, caDice.id);
+
+    expect(await skins.equipped(alice)).toEqual({
+      mat: { kind: 'mat', seed: mat.seed, rarity: 'rare' },
+      'crown-anchor-board': { kind: 'crown-anchor-board', seed: board.seed, rarity: 'epic' },
+      'crown-anchor-dice': { kind: 'crown-anchor-dice', seed: caDice.seed, rarity: 'common' },
+    });
+
+    await skins.unequip(alice, 'crown-anchor-board');
+    expect(await skins.equipped(alice)).toEqual({
+      mat: { kind: 'mat', seed: mat.seed, rarity: 'rare' },
+      'crown-anchor-dice': { kind: 'crown-anchor-dice', seed: caDice.seed, rarity: 'common' },
+    });
+  });
+
   it('подарок меняет владельца, снимает скин с дарителя и пишется в журнал', async () => {
     const alice = await newPlayer();
     const bob = await newPlayer();

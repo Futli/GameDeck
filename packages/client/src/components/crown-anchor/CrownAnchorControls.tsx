@@ -2,6 +2,7 @@ import {
   CROWN_ANCHOR_CHIPS,
   CROWN_ANCHOR_SYMBOLS,
   MAX_CROWN_ANCHOR_BET,
+  PLAYER_COLOR_HEX,
   ROOM_TIMEOUTS,
   totalCrownAnchorBet,
   type CrownAnchorBets,
@@ -12,6 +13,7 @@ import {
 } from '@gamedeck/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../../i18n';
+import { skinImageUrl } from '../../lib/skins';
 import { api } from '../../lib/socket';
 import { useClientState } from '../../lib/store';
 import { tg } from '../../lib/telegram';
@@ -110,9 +112,12 @@ export function CrownAnchorControls({ room, view, me, myId, onKick }: Props) {
     return counts;
   }, [view.dice]);
 
-  // Поле рисуется сгенерированным скином игрока (если надет коврик) или базовой морской парусиной.
-  const boardUrl = crownAnchorBoardUrl(me?.skins.mat);
-  const diceUrls = crownAnchorDiceUrls(me?.skins.dice);
+  // Коврик под столом — личный коврик игрока; поле и кубики «Короны и Якоря» живут в своих отдельных слотах.
+  const matUrl = me?.skins.mat
+    ? skinImageUrl(me.skins.mat, { playerColor: PLAYER_COLOR_HEX[me.color].main })
+    : undefined;
+  const boardUrl = crownAnchorBoardUrl(me?.skins['crown-anchor-board']);
+  const diceUrls = crownAnchorDiceUrls(me?.skins['crown-anchor-dice']);
 
   // Пока кубики крутятся, новый раунд ещё не показываем в ленте истории, чтобы не спойлерить результат.
   const visibleHistory = isRolling ? history.slice(1) : history;
@@ -165,7 +170,10 @@ export function CrownAnchorControls({ room, view, me, myId, onKick }: Props) {
 
   return (
     <section className="ca-controls" aria-label={gameTitle('crown-anchor', t)}>
-      <div className="table table--crown-anchor">
+      <div
+        className={matUrl ? 'table table--crown-anchor table--crown-anchor-mat' : 'table table--crown-anchor'}
+        style={matUrl ? { backgroundImage: `url(${matUrl})` } : undefined}
+      >
         <div className="ca-table-head">
           <span className="ca-table-title">{gameTitle('crown-anchor', t)}</span>
           <span className={revealed ? 'ca-phase-tag ca-phase-tag--done' : 'ca-phase-tag'}>{phaseCue}</span>
@@ -245,7 +253,7 @@ export function CrownAnchorControls({ room, view, me, myId, onKick }: Props) {
           {view.phase === 'finished' && (
             <CrownAnchorCenter
               view={view}
-              diceSkin={me?.skins.dice}
+              diceSkin={me?.skins['crown-anchor-dice']}
               nameOf={nameOf}
               settledCount={settledCount}
               tick={tick}

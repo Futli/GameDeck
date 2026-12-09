@@ -1,30 +1,73 @@
 import { PLAYER_COLOR_HEX, SKIN_KINDS, type SkinKind, type SkinView } from '@gamedeck/shared';
+import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { http } from '../lib/socket';
 import { skinImageUrl } from '../lib/skins';
+import { crownAnchorBoardUrl, defaultCrownAnchorDiceSheetUrl } from './crown-anchor/view';
+import { Die } from './Die';
+import { Cup } from './perudo/Cup';
 
 /**
- * Цвет игрока на превью (нитка коврика, ободок стакана). За столом он свой у каждого,
- * а здесь стола ещё нет — берём синий, как у первого места.
+ * Цвет игрока на превью (нитка коврика, ободок стакана и стандартные предметы).
+ * За столом он свой у каждого, а здесь стола ещё нет — берём синий, как у первого места.
  */
-const PREVIEW_COLOR = PLAYER_COLOR_HEX.blue.main;
+const PREVIEW_PLAYER_COLOR = 'blue' as const;
+const PREVIEW_HEX = PLAYER_COLOR_HEX[PREVIEW_PLAYER_COLOR];
 
-/** Картинка скина: коврик целиком, кубик пятёркой (видно и грань, и точки), стакан. */
+/** Картинка скина: коврик и поле целиком, кубик пятёркой, кубики «Короны и Якоря» листом 3×2, стакан. */
 export function SkinPreview({ skin }: { skin: SkinView }) {
   return (
     <img
       className={`skin-preview skin-preview--${skin.kind}`}
-      src={skinImageUrl(skin, { playerColor: PREVIEW_COLOR, ...(skin.kind === 'dice' ? { value: 5 } : {}) })}
+      src={skinImageUrl(skin, { playerColor: PREVIEW_HEX.main, ...(skin.kind === 'dice' ? { value: 5 } : {}) })}
       alt=""
     />
   );
 }
 
+/** Превью стандартного (ненадетого) варианта для каждого вида скинов. */
+function DefaultSkinPreview({ kind }: { kind: SkinKind }) {
+  switch (kind) {
+    case 'mat':
+      return (
+        <span
+          className="skin-preview skin-preview--default-mat"
+          style={
+            {
+              '--light': PREVIEW_HEX.light,
+              '--main': PREVIEW_HEX.main,
+              '--shade': PREVIEW_HEX.shade,
+            } as React.CSSProperties
+          }
+          aria-hidden
+        />
+      );
+    case 'dice':
+      return (
+        <span className="skin-preview skin-preview--dice skin-preview--default-item" aria-hidden>
+          <Die value={5} size={63} />
+        </span>
+      );
+    case 'cup':
+      return (
+        <span className="skin-preview skin-preview--cup skin-preview--default-item" aria-hidden>
+          <Cup color={PREVIEW_PLAYER_COLOR} size={64} />
+        </span>
+      );
+    case 'crown-anchor-board':
+      return <img className="skin-preview skin-preview--crown-anchor-board" src={crownAnchorBoardUrl()} alt="" />;
+    case 'crown-anchor-dice':
+      return (
+        <img className="skin-preview skin-preview--crown-anchor-dice" src={defaultCrownAnchorDiceSheetUrl()} alt="" />
+      );
+  }
+}
+
 /**
  * «Мои скины»: по вкладке на каждый предмет стола. Нажатие на скин надевает его,
  * выбор сохраняется на сервере (skin_equipment) и виден всем за столом.
- * «Стандартный» снимает скин — предмет рисуется как раньше, цветом игрока.
+ * «Стандартный» снимает скин — предмет рисуется как раньше.
  */
 export function SkinsScreen({ onBack }: { onBack: () => void }) {
   const [skins, setSkins] = useState<SkinView[] | null>(null);
@@ -85,7 +128,7 @@ export function SkinsScreen({ onBack }: { onBack: () => void }) {
             disabled={busy || !equipped}
             onClick={() => change(() => http('/api/me/skins/unequip', { kind }))}
           >
-            <span className="skin-card__default">{t.skins.playerColor}</span>
+            <DefaultSkinPreview kind={kind} />
             <b>{t.skins.standard}</b>
             {!equipped && <span className="skin-card__badge">{t.skins.equipped}</span>}
           </button>

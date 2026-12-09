@@ -1,3 +1,4 @@
+import { generateCrownAnchorBoard, generateCrownAnchorDice } from './crown-anchor.js';
 import { generateCup } from './cup.js';
 import { generateDice } from './dice.js';
 import type { PixelImage } from './image.js';
@@ -43,7 +44,7 @@ export {
 } from './image.js';
 export { SKIN_RARITIES, type SkinRarity };
 
-export const SKIN_KINDS = ['mat', 'dice', 'cup'] as const;
+export const SKIN_KINDS = ['mat', 'dice', 'cup', 'crown-anchor-board', 'crown-anchor-dice'] as const;
 export type SkinKind = (typeof SKIN_KINDS)[number];
 
 /**
@@ -71,16 +72,16 @@ export interface GeneratedSkin extends SkinSeed {
   name: string;
   /** Признаки по порядку: качество, цвет, стиль, затем детали вида (рамка, точки, отделка). */
   traits: SkinTrait[];
-  /** Коврик и стакан — одна картинка, у кубика — грань для значения 1..6. */
+  /** Коврик, стакан и поле — одна картинка, у кубиков — грань для значения 1..6. */
   render: (value?: number) => PixelImage;
 }
 
 const QUALITY: Record<SkinRarity, string> = { common: 'Common', rare: 'Rare', epic: 'Epic' };
-const KIND_NAME: Record<SkinKind, string> = { mat: 'Mat', dice: 'Dice', cup: 'Cup' };
+const KIND_NAME: Record<'mat' | 'dice' | 'cup', string> = { mat: 'Mat', dice: 'Dice', cup: 'Cup' };
 /** Стили без узора в название не попадают: «Forest Dice», а не «Forest Plain Dice». */
 const UNNAMED_STYLES = new Set(['Plain', 'Gradient']);
 
-function nameOf(kind: SkinKind, color: string, style: string): string {
+function nameOf(kind: 'mat' | 'dice' | 'cup', color: string, style: string): string {
   return [color, UNNAMED_STYLES.has(style) ? null : style, KIND_NAME[kind]].filter(Boolean).join(' ');
 }
 
@@ -140,6 +141,28 @@ export function generateSkin({ kind, seed, rarity }: SkinSeed): GeneratedSkin {
         name: nameOf(kind, cup.color, cup.style),
         traits: traitsOf(rarity, ['Color', cup.color], ['Pattern', cup.style], ['Trim', cup.trim]),
         render: () => cup.image,
+      };
+    }
+    case 'crown-anchor-board': {
+      const board = generateCrownAnchorBoard(seed, rarity);
+      return {
+        kind,
+        seed,
+        rarity,
+        name: board.name,
+        traits: board.traits,
+        render: () => board.render(),
+      };
+    }
+    case 'crown-anchor-dice': {
+      const dice = generateCrownAnchorDice(seed, rarity);
+      return {
+        kind,
+        seed,
+        rarity,
+        name: dice.name,
+        traits: dice.traits,
+        render: (v = 1) => dice.render(v),
       };
     }
   }

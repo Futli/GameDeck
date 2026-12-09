@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CROWN_ANCHOR_BOARD_HEIGHT,
+  CROWN_ANCHOR_BOARD_WIDTH,
+  CROWN_ANCHOR_DIE_SIZE,
   CUP_HEIGHT,
   CUP_WIDTH,
   DIE_SIZE,
@@ -37,7 +40,13 @@ describe('генератор скинов', () => {
   });
 
   it('размеры по видам и палитра не больше 16 цветов (формат виджета)', () => {
-    const size = { mat: [MAT_WIDTH, MAT_HEIGHT], dice: [DIE_SIZE, DIE_SIZE], cup: [CUP_WIDTH, CUP_HEIGHT] };
+    const size = {
+      mat: [MAT_WIDTH, MAT_HEIGHT],
+      dice: [DIE_SIZE, DIE_SIZE],
+      cup: [CUP_WIDTH, CUP_HEIGHT],
+      'crown-anchor-board': [CROWN_ANCHOR_BOARD_WIDTH, CROWN_ANCHOR_BOARD_HEIGHT],
+      'crown-anchor-dice': [CROWN_ANCHOR_DIE_SIZE, CROWN_ANCHOR_DIE_SIZE],
+    };
     for (const ref of all) {
       const image = generateSkin(ref).render(1);
       expect([image.width, image.height]).toEqual(size[ref.kind]);
@@ -49,7 +58,7 @@ describe('генератор скинов', () => {
   it('название по одному правилу: цвет, стиль, вид — по-английски', () => {
     for (const ref of all) {
       const skin = generateSkin(ref);
-      expect(skin.name).toMatch(/^[A-Z][a-z]+ ([A-Z][A-Za-z-]+ )*(Mat|Dice|Cup)$/);
+      expect(skin.name).toMatch(/^[A-Z][a-z]+ ([A-Z][A-Za-z-]+ )*(Mat|Dice|Cup|Cloth)$/);
       // Цвет из признаков открывает название, качество совпадает с редкостью.
       const trait = (name: string) => skin.traits.find((t) => t.trait === name)?.value;
       expect(skin.name.startsWith(`${trait('Color')} `)).toBe(true);
@@ -60,7 +69,13 @@ describe('генератор скинов', () => {
   it('признаки как у NFT: у эпических металл рамки или кромки и эмблема коврика', () => {
     const traitNames = (ref: (typeof all)[number]) => generateSkin(ref).traits.map((t) => t.trait);
     for (const ref of all.filter((r) => r.rarity === 'epic')) {
-      const expected = { mat: ['Frame', 'Emblem'], dice: ['Edge'], cup: ['Trim'] }[ref.kind];
+      const expected = {
+        mat: ['Frame', 'Emblem'],
+        dice: ['Edge'],
+        cup: ['Trim'],
+        'crown-anchor-board': ['Frame', 'Compass'],
+        'crown-anchor-dice': ['Edge'],
+      }[ref.kind];
       expect(traitNames(ref)).toEqual(expect.arrayContaining(expected));
     }
     for (const ref of all.filter((r) => r.rarity === 'common' && r.kind === 'mat'))

@@ -86,13 +86,13 @@ describe('бросок в виджете с настоящим профилем'
     expect((await widget.state(playerId, 1000)).b).toBe(527);
   });
 
-  it('тройка выпускает игроку новый скин нужной редкости и показывает его в окне приза', async () => {
-    // Шестой кубик после трёх шестёрок выбирает вид скина: 6 — стакан.
+  it('тройка выпускает игроку новый скин нужной редкости (включая «Корону и Якорь») и показывает его в окне приза', async () => {
+    // Четвёртое значение после трёх шестёрок выбирает вид скина из SKIN_KINDS (5 видов): 6 → crown-anchor-dice.
     const { skins, widget, playerId } = await setup(diceRng(6, 6, 6));
 
     const answer = await widget.roll(playerId, 1000);
     const [skin] = await skins.list(playerId);
-    expect(skin).toMatchObject({ kind: 'cup', rarity: 'epic', serial: expect.any(Number) });
+    expect(skin).toMatchObject({ kind: 'crown-anchor-dice', rarity: 'epic', serial: expect.any(Number) });
     expect(answer).toMatchObject({
       o: 'triple',
       c: 90,
@@ -104,6 +104,12 @@ describe('бросок в виджете с настоящим профилем'
     // Каждая тройка — новый уникальный скин, а не «всё уже есть».
     await widget.roll(playerId, 1000);
     expect(await skins.list(playerId)).toHaveLength(2);
+
+    // Тройка с селектором 5 (0.75 * 5 = 3) выбивает поле «Короны и Якоря».
+    const boardDrop = await setup(diceRng(5, 5, 5, 5));
+    await boardDrop.widget.roll(boardDrop.playerId, 1000);
+    const [boardSkin] = await boardDrop.skins.list(boardDrop.playerId);
+    expect(boardSkin).toMatchObject({ kind: 'crown-anchor-board', rarity: 'rare' });
   });
 
   it('стрит копит перебросы', async () => {

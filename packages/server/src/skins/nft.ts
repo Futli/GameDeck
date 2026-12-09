@@ -48,12 +48,12 @@ export interface NftContent {
 }
 
 /**
- * Картинка NFT. Коврик и стакан — как на столе. У кубика шесть граней, поэтому в NFT
- * кладётся лист 3×2 с промежутком в один прозрачный пиксель: так видно весь набор.
+ * Картинка NFT. Коврик, стакан и поле «Короны и Якоря» — как на столе. У кубиков шесть граней,
+ * поэтому в NFT кладётся лист 3×2 с промежутком в один прозрачный пиксель: так видно весь набор.
  */
 export function nftImage(seed: SkinSeed): PixelImage {
   const skin = generateSkin(seed);
-  if (seed.kind !== 'dice') return skin.render();
+  if (seed.kind !== 'dice' && seed.kind !== 'crown-anchor-dice') return skin.render();
   const faces = [1, 2, 3, 4, 5, 6].map((v) => skin.render(v));
   const face = faces[0]!;
   // Лист рисуется общей палитрой; если у граней она разная, лист был бы неверным.

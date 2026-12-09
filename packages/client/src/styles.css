@@ -497,16 +497,19 @@ select {
 }
 
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
   background: var(--surface);
   border-radius: var(--radius);
 }
 .tab {
+  flex: 1 1 auto;
   background: transparent;
-  padding: 8px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 .tab--active {
   background: var(--surface-2);
@@ -577,16 +580,6 @@ select {
   font-weight: 700;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
 }
-.skin-card__default {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border: 2px dashed var(--surface-2);
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
 .skin-preview {
   image-rendering: pixelated;
   width: 100%;
@@ -597,6 +590,30 @@ select {
 .skin-preview--dice,
 .skin-preview--cup {
   padding: 14%;
+}
+.skin-preview--crown-anchor-dice {
+  padding: 6%;
+}
+/* Стандартный коврик, кубик и стакан в «Моих скинах» — как за столом. */
+.skin-preview--default-mat {
+  display: block;
+  border-radius: 3px;
+  background: repeating-conic-gradient(var(--main) 0 25%, color-mix(in srgb, var(--main) 78%, var(--shade)) 0 50%) 0 0 /
+    16px 16px;
+  box-shadow:
+    inset 4px 4px 0 var(--light),
+    inset -4px -4px 0 var(--shade),
+    inset 0 0 0 6px color-mix(in srgb, var(--shade) 50%, transparent);
+}
+.skin-preview--default-item {
+  display: grid;
+  place-items: center;
+}
+.skin-preview--default-item .die,
+.skin-preview--default-item .cup {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
 }
 
 .history {
@@ -1668,6 +1685,15 @@ select {
     0 16px 26px #0009;
 }
 
+/* Когда у игрока надет свой скин коврика, он стелется прямо под полем «Короны и Якоря». */
+.table--crown-anchor-mat {
+  padding: 12px 12px 14px;
+  background-color: #0e3824;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
 .ca-table-head {
   display: flex;
   align-items: center;
@@ -1680,6 +1706,15 @@ select {
   font-weight: 700;
   font-size: 0.96rem;
   letter-spacing: 0.01em;
+}
+
+.table--crown-anchor-mat .ca-table-title,
+.table--crown-anchor-mat .ca-history-label {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(10, 18, 14, 0.62);
+  color: #f1f3ef;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
 .ca-phase-tag {
