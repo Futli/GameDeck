@@ -48,10 +48,12 @@ describe('скин как NFT', () => {
     }
   });
 
-  it('у кубика в NFT все шесть граней одним листом 3×2', () => {
-    const image = nftImage({ kind: 'dice', seed: 42, rarity: 'epic' });
+  it('у кубиков в NFT все шесть граней одним листом 3×2', () => {
     const face = 21;
-    expect([image.width, image.height]).toEqual([face * 3 + 2, face * 2 + 1]);
+    for (const kind of ['dice', 'crown-anchor-dice'] as const) {
+      const image = nftImage({ kind, seed: 42, rarity: 'epic' });
+      expect([image.width, image.height]).toEqual([face * 3 + 2, face * 2 + 1]);
+    }
   });
 
   it('название с номером выпуска и признаки в формате маркетплейсов', () => {

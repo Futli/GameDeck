@@ -293,7 +293,7 @@ export const skins = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     /** Порядковый номер для витрины: «Неоновая чешуя № 1042». */
     serial: integer('serial').generatedAlwaysAsIdentity().notNull(),
-    /** mat | dice | cup */
+    /** mat | dice | cup | crown-anchor-board | crown-anchor-dice */
     kind: text('kind').notNull(),
     seed: integer('seed').notNull(),
     /** common | rare | epic */

@@ -107,15 +107,28 @@ export const en: Messages = {
   skins: {
     title: 'My skins',
     back: '← Back',
-    kinds: { mat: 'Mat', dice: 'Dice', cup: 'Cup' },
+    kinds: {
+      mat: 'Mat',
+      dice: 'Dice',
+      cup: 'Cup',
+      'crown-anchor-board': 'C&A Board',
+      'crown-anchor-dice': 'C&A Dice',
+    },
     rarities: { common: 'Common', rare: 'Rare', epic: 'Epic' },
     serial: (n) => `#${n}`,
     loading: 'Loading…',
     standard: 'Standard',
-    playerColor: 'Player color',
     equipped: '✓ Equipped',
     empty: (kind) =>
-      `No ${{ mat: 'mat', dice: 'dice', cup: 'cup' }[kind]} skins yet. They drop in the bot's Lucky Dice.`,
+      `No ${
+        {
+          mat: 'mat',
+          dice: 'dice',
+          cup: 'cup',
+          'crown-anchor-board': 'Crown & Anchor board',
+          'crown-anchor-dice': 'Crown & Anchor dice',
+        }[kind]
+      } skins yet. They drop in Lucky Dice on the home screen and in the bot.`,
   },
 
   stats: {

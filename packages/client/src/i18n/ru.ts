@@ -1,3 +1,5 @@
+import type { SkinKind } from '@gamedeck/shared';
+
 /**
  * Русские тексты интерфейса — образец для остальных языков. Новый текст добавляется сюда,
  * и TypeScript сразу потребует его перевод в en.ts. Тексты с числами и именами — функции:
@@ -125,15 +127,28 @@ export const ru = {
   skins: {
     title: 'Мои скины',
     back: '← Назад',
-    kinds: { mat: 'Коврик', dice: 'Кубики', cup: 'Стакан' },
+    kinds: {
+      mat: 'Коврик',
+      dice: 'Кубики',
+      cup: 'Стакан',
+      'crown-anchor-board': 'Поле К&Я',
+      'crown-anchor-dice': 'Кубики К&Я',
+    } satisfies Record<SkinKind, string>,
     rarities: { common: 'Обычный', rare: 'Редкий', epic: 'Эпический' },
     serial: (n: number) => `#${n}`,
     loading: 'Загружаем…',
     standard: 'Стандартный',
-    playerColor: 'Цвет игрока',
     equipped: '✓ Надет',
-    empty: (kind: 'mat' | 'dice' | 'cup') =>
-      `Скинов на ${{ mat: 'коврик', dice: 'кубики', cup: 'стакан' }[kind]} пока нет. Они выпадают в «Кубике удачи» у бота.`,
+    empty: (kind: SkinKind) =>
+      `Скинов на ${
+        {
+          mat: 'коврик',
+          dice: 'кубики',
+          cup: 'стакан',
+          'crown-anchor-board': 'поле «Короны и Якоря»',
+          'crown-anchor-dice': 'кубики «Короны и Якоря»',
+        }[kind]
+      } пока нет. Они выпадают в «Кубике удачи» на главной и у бота.`,
   },
 
   stats: {

@@ -1,4 +1,11 @@
-import { generateSkin, resolvePalette, rotate, type PixelImage, type SkinSeed } from '@gamedeck/shared';
+import {
+  generateCrownAnchorDice,
+  generateSkin,
+  resolvePalette,
+  rotate,
+  type PixelImage,
+  type SkinSeed,
+} from '@gamedeck/shared';
 
 /**
  * Картинки скинов для стола. Генератор отдаёт пиксели и палитру, здесь они превращаются
@@ -26,7 +33,7 @@ export function pixelImageToDataUrl(image: PixelImage, playerColor = '#e5615a'):
 }
 
 interface Options {
-  /** Грань кубика 1..6. */
+  /** Грань кубика 1..6. Для crown-anchor-dice без значения рисуется лист 3×2 всех граней. */
   value?: number;
   /** Цвет игрока для нитки на коврике и ободка стакана. */
   playerColor: string;
@@ -38,7 +45,10 @@ export function skinImageUrl(skin: SkinSeed, { value, playerColor, rotated = fal
   const key = `${skin.kind}:${skin.seed}:${skin.rarity}:${value ?? ''}:${playerColor}:${rotated}`;
   let url = cache.get(key);
   if (!url) {
-    const image = generateSkin(skin).render(value);
+    const image =
+      skin.kind === 'crown-anchor-dice' && value === undefined
+        ? generateCrownAnchorDice(skin.seed, skin.rarity).renderSheet()
+        : generateSkin(skin).render(value);
     url = pixelImageToDataUrl(rotated ? rotate(image) : image, playerColor);
     cache.set(key, url);
   }
