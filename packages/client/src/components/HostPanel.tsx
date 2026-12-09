@@ -32,7 +32,10 @@ export function HostPanel({ room }: { room: RoomView }) {
           value={settings.maxPlayers}
           onChange={(e) => void api.updateSettings({ maxPlayers: Number(e.target.value) }).catch(() => {})}
         >
-          {Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 2).map((n) => (
+          {Array.from(
+            { length: Math.max(1, (games[settings.gameId]?.maxPlayers ?? MAX_PLAYERS) - 1) },
+            (_, i) => i + 2,
+          ).map((n) => (
             <option key={n} value={n}>
               {n}
             </option>

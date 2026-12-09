@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type {
   ClientToServerEvents,
+  LudoState,
   MatchRecord,
   PerudoView,
   RoomSummary,
@@ -30,13 +31,13 @@ describe('socket protocol', () => {
   const clients: Client[] = [];
 
   beforeEach(async () => {
-    // Каждый бросок = 6, поэтому первый раунд всегда ничья — проверим переброс.
+    // Предсказуемая последовательность граней для сквозных тестов.
     let roll = 0;
-    const faces = [6, 6, 3, 5];
+    const faces = [2, 6, 6, 6, 2, 1, 2, 6, 6, 6];
     db = (await testDatabase()).db;
     const built = await buildApp({
       db,
-      rng: () => ((faces[roll++ % faces.length] ?? 1) - 1) / 6,
+      rng: () => ((faces[roll++ % faces.length] ?? 1) - 0.5) / 6,
       disconnectGraceMs: 50,
       // Ставкам нужны монеты; по умолчанию новичок начинает с нуля.
       startingCoins: 500,
@@ -85,16 +86,30 @@ describe('socket protocol', () => {
     const waiting = await call<RoomView>(a.socket.emitWithAck('game:start'));
     expect(waiting).toMatchObject({ status: 'lobby', readyCheck: { reason: 'start', ready: [a.session.playerId] } });
     expect((await call<RoomView>(b.socket.emitWithAck('room:ready'))).status).toBe('playing');
-    const recorded = new Promise<MatchRecord>((resolve) => a.socket.once('match:recorded', resolve));
+    const recorded = new Promise<MatchRecord>((resolve) => b.socket.once('match:recorded', resolve));
     const outOfTurn = await b.socket.emitWithAck('game:move', { type: 'roll' });
     expect(outOfTurn).toMatchObject({ ok: false, error: { code: 'NOT_YOUR_TURN' } });
 
-    // Раунд 1: 6 и 6 — ничья. Раунд 2: 3 и 5 — побеждает Боб.
-    await call(a.socket.emitWithAck('game:move', { type: 'roll' }));
-    let view = await call<RoomView>(b.socket.emitWithAck('game:move', { type: 'roll' }));
-    expect(view.game?.winnerId).toBeNull();
-    await call(a.socket.emitWithAck('game:move', { type: 'roll' }));
+    // В «Лудо»: Алиса бросает 2 (нет ходов — ход переходит Бобу), Боб бросает 6 и выводит первую лошадку.
+    let view = await call<RoomView>(a.socket.emitWithAck('game:move', { type: 'roll' }));
+    expect(view.game?.gameId).toBe('ludo');
+    expect(view.game?.currentPlayerId).toBe(b.session.playerId);
+
     view = await call<RoomView>(b.socket.emitWithAck('game:move', { type: 'roll' }));
+    expect((view.game?.state as LudoState).phase).toBe('move');
+    view = await call<RoomView>(b.socket.emitWithAck('game:move', { type: 'move', piece: 0 }));
+    expect((view.game?.state as LudoState).pieces[b.session.playerId]?.[0]).toBe(0);
+    // Шестёрка дала Бобу бонусный бросок.
+    expect(view.game?.currentPlayerId).toBe(b.session.playerId);
+
+    // Алиса выходит — Боб сразу побеждает и получает запись матча и рейтинг.
+    const finished = new Promise<RoomView>((resolve) =>
+      b.socket.on('room:state', (state) => {
+        if (state.status === 'finished') resolve(state);
+      }),
+    );
+    await call(a.socket.emitWithAck('room:leave'));
+    view = await finished;
 
     expect(view.status).toBe('finished');
     expect(view.game?.winnerId).toBe(b.session.playerId);
@@ -132,14 +147,13 @@ describe('socket protocol', () => {
     // Сам вход в комнату награды не даёт.
     expect(await bonusRolls(sharer.session.playerId)).toBe(0);
 
-    // Вера уходит, Алиса и Боб играют партию: 6:6, затем 3:5.
+    // Вера уходит, Алиса и Боб играют раунд в «Корону и Якорь».
     await call(sharer.socket.emitWithAck('room:leave'));
+    await call(host.socket.emitWithAck('room:settings', { gameId: 'crown-anchor' }));
     await call(host.socket.emitWithAck('game:start'));
     await call(friend.socket.emitWithAck('room:ready'));
-    for (let round = 0; round < 2; round++) {
-      await call(host.socket.emitWithAck('game:move', { type: 'roll' }));
-      await call(friend.socket.emitWithAck('game:move', { type: 'roll' }));
-    }
+    await call(host.socket.emitWithAck('game:move', { type: 'bet', bets: { crown: 10 } }));
+    await call(friend.socket.emitWithAck('game:move', { type: 'bet', bets: { spade: 10 } }));
 
     await expect.poll(() => bonusRolls(sharer.session.playerId)).toBe(REFERRAL_BONUS_ROLLS);
     expect(await bonusRolls(friend.session.playerId)).toBe(REFERRAL_BONUS_ROLLS);

@@ -14,7 +14,7 @@ export function relevantTips(room: RoomView, myId: string): TipId[] {
 
   const perudo = perudoView(room);
   if (!perudo) {
-    if (room.game?.gameId === 'dice-high') return ['dice-high'];
+    if (room.game?.gameId === 'ludo') return ['ludo'];
     if (room.game?.gameId === 'crown-anchor') return ['crown-anchor'];
     return [];
   }

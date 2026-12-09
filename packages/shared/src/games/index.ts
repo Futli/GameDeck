@@ -1,22 +1,24 @@
 import { crownAnchor, type CrownAnchorMove } from './crown-anchor.js';
-import { diceHigh, type DiceHighMove } from './dice-high.js';
+import { ludo, type LudoMove } from './ludo.js';
 import { perudo, type PerudoMove } from './perudo.js';
 import type { GameModule } from './types.js';
 
 export * from './types.js';
-export * from './crown-anchor.js';
-export * from './dice-high.js';
+export * from './ludo.js';
 export * from './perudo.js';
+export * from './crown-anchor.js';
 
-/** Реестр игр: новая игра = новый модуль + строчка здесь. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- реестр разнотипных игр, ход проверяет moveSchema конкретной игры
-export const games: Record<string, GameModule<any, any>> = {
-  [diceHigh.id]: diceHigh,
-  [perudo.id]: perudo,
-  [crownAnchor.id]: crownAnchor,
+/**
+ * Реестр игр. Чтобы добавить новую игру, достаточно написать модуль по интерфейсу
+ * GameModule и прописать его здесь — комнаты и сокеты подхватят его сами.
+ */
+export const games: Record<string, GameModule<unknown, unknown>> = {
+  ludo: ludo as GameModule<unknown, unknown>,
+  perudo: perudo as GameModule<unknown, unknown>,
+  'crown-anchor': crownAnchor as GameModule<unknown, unknown>,
 };
 
 export const gameIds = Object.keys(games) as [string, ...string[]];
 
-/** Любой ход любой игры — для типизации протокола. Проверяет ход схема конкретной игры. */
-export type GameMove = DiceHighMove | PerudoMove | CrownAnchorMove;
+/** Объединение ходов всех игр — для типизации клиента. */
+export type GameMove = LudoMove | PerudoMove | CrownAnchorMove;

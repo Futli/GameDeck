@@ -11,9 +11,36 @@ import {
 } from '@gamedeck/shared';
 import { pixelImageToDataUrl } from '../../lib/skins';
 
+/** Один завершённый бросок трёх кубиков в ленте истории комнаты. */
+export type CrownAnchorRoll = readonly [CrownAnchorSymbol, CrownAnchorSymbol, CrownAnchorSymbol];
+
+export const MAX_ROLL_HISTORY = 8;
+
 /** Типизированное состояние игры «Корона и Якорь» из RoomView, или undefined для других игр. */
 export function crownAnchorView(room: RoomView): CrownAnchorState | undefined {
   return room.game?.gameId === 'crown-anchor' ? (room.game.state as CrownAnchorState) : undefined;
+}
+
+/**
+ * Обновить ленту последних бросков комнаты при переходе «Короны и Якоря» в завершённый раунд.
+ * Повторные обновления того же завершённого раунда (например, нажатие «Играть ещё») не дублируют запись,
+ * а смена комнаты или игры очищает историю.
+ */
+export function nextCrownAnchorHistory(
+  prevRoom: RoomView | null,
+  nextRoom: RoomView | null,
+  prevHistory: readonly CrownAnchorRoll[],
+): CrownAnchorRoll[] {
+  if (!nextRoom || nextRoom.settings.gameId !== 'crown-anchor') return [];
+  if (prevRoom && prevRoom.code !== nextRoom.code) return [];
+  const ca = crownAnchorView(nextRoom);
+  const justFinished =
+    nextRoom.status === 'finished' &&
+    ca?.phase === 'finished' &&
+    ca.dice !== null &&
+    (prevRoom?.status !== 'finished' || prevHistory.length === 0);
+  if (!justFinished || !ca?.dice) return [...prevHistory];
+  return [ca.dice, ...prevHistory].slice(0, MAX_ROLL_HISTORY);
 }
 
 const boardCache = new Map<string, string>();

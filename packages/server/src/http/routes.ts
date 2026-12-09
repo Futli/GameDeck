@@ -40,7 +40,7 @@ const widgetBodySchema = z.object({ d: z.string().max(64), lang: widgetLangSchem
 const now = () => Math.floor(Date.now() / 1000);
 
 const leaderboardQuerySchema = z.object({
-  game: z.enum(Object.keys(games) as [string, ...string[]]).default('dice-high'),
+  game: z.enum(Object.keys(games) as [string, ...string[]]).default('ludo'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 

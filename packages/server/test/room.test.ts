@@ -73,11 +73,11 @@ describe('RoomManager', () => {
     expect(list.find((r) => r.code === open.code)).toEqual({
       code: open.code,
       status: 'lobby',
-      gameId: 'dice-high',
+      gameId: 'ludo',
       stake: 0,
       hostName: 'Боб',
       players: 1,
-      maxPlayers: 6,
+      maxPlayers: 4,
     });
   });
 
@@ -114,10 +114,39 @@ describe('RoomManager', () => {
     expect(room.status).toBe('playing');
     expect(() => rooms.join(carol, room.code)).toThrow('Игра уже идёт');
 
-    const six = () => 5 / 6;
     const one = () => 0;
+    const six = () => 5 / 6;
+    const two = () => 1 / 6;
+    // Алиса выходит на старт (1 -> 0), Боб выходит на старт и получает бонусный ход (6).
     room.move('alice', { type: 'roll' }, one);
+    room.move('alice', { type: 'move', piece: 0 }, one);
+    expect(room.toView().game?.currentPlayerId).toBe('bob');
     room.move('bob', { type: 'roll' }, six);
+    room.move('bob', { type: 'move', piece: 0 }, six);
+    expect(room.toView().game?.currentPlayerId).toBe('bob');
+
+    // Доигрываем партию до победы Боба: Алиса всегда бросает 4 (нет ходов или мало), Боб доводит всех 4 лошадок.
+    const rngOf =
+      (face: number): Rng =>
+      () =>
+        (face - 0.5) / 6;
+    while (room.status === 'playing') {
+      const game = room.toView().game!;
+      const cur = game.currentPlayerId!;
+      const st = game.state as { phase: 'roll' | 'move'; pieces: Record<string, number[]>; legalPieces: number[] };
+      if (st.phase === 'roll') {
+        if (cur === 'alice') {
+          room.move('alice', { type: 'roll' }, two);
+        } else {
+          const piece = st.pieces.bob!.find((p) => p < 62)!;
+          const need = piece === -1 ? 6 : Math.min(6, 62 - piece);
+          room.move('bob', { type: 'roll' }, rngOf(need));
+        }
+      } else {
+        room.move(cur, { type: 'move', piece: st.legalPieces[0]! }, one);
+      }
+    }
+
     expect(room.status).toBe('finished');
     expect(room.toView().game?.winnerId).toBe('bob');
     // После партии — сразу комната ожидания: играем ещё?
@@ -175,12 +204,30 @@ describe('RoomManager', () => {
     rooms.join(carol, room.code);
     startAll(room);
 
-    room.move('alice', { type: 'roll' }, () => 0); // 1
+    room.move('alice', { type: 'roll' }, () => 1 / 6); // 2 — нет ходов, ход к Бобу
     rooms.leave('carol'); // ушла посреди партии
-    room.move('bob', { type: 'roll' }, () => 5 / 6); // 6
+    // Боб остаётся победителем, когда Алиса тоже выходит, или доводит лошадок — проверим доведение до победы.
+    const rngOf =
+      (face: number): Rng =>
+      () =>
+        (face - 0.5) / 6;
+    while (room.status === 'playing') {
+      const game = room.toView().game!;
+      const cur = game.currentPlayerId!;
+      const st = game.state as { phase: 'roll' | 'move'; pieces: Record<string, number[]>; legalPieces: number[] };
+      if (st.phase === 'roll') {
+        if (cur === 'alice') room.move('alice', { type: 'roll' }, rngOf(2));
+        else {
+          const piece = st.pieces.bob!.find((p) => p < 62)!;
+          room.move('bob', { type: 'roll' }, rngOf(piece === -1 ? 6 : Math.min(6, 62 - piece)));
+        }
+      } else {
+        room.move(cur, { type: 'move', piece: st.legalPieces[0]! }, rngOf(1));
+      }
+    }
 
     const result = room.takeResult();
-    expect(result).toMatchObject({ gameId: 'dice-high', stake: 50, winnerId: 'bob' });
+    expect(result).toMatchObject({ gameId: 'ludo', stake: 50, winnerId: 'bob' });
     expect(result?.players).toEqual([
       { playerId: 'bob', seat: 1, place: 1 },
       { playerId: 'alice', seat: 0, place: 2 },

@@ -7,6 +7,8 @@ import { useT } from '../i18n';
 import { CrownAnchorControls } from './crown-anchor/CrownAnchorControls';
 import { crownAnchorView } from './crown-anchor/view';
 import { HostPanel } from './HostPanel';
+import { LudoControls } from './ludo/LudoControls';
+import { ludoView } from './ludo/view';
 import { ReadyCheckModal } from './modals/ReadyCheckModal';
 import { RollModal } from './modals/RollModal';
 import { TimerBar } from './TimerBar';
@@ -31,6 +33,8 @@ export function RoomScreen({ room }: { room: RoomView }) {
   const myTurn = room.game?.currentPlayerId === myId && room.status === 'playing';
   const perudo = room.status === 'playing' ? perudoView(room) : undefined;
   const crownAnchor = room.status !== 'lobby' ? crownAnchorView(room) : undefined;
+  const ludo = room.status !== 'lobby' ? ludoView(room) : undefined;
+  const selfContainedBoard = Boolean(crownAnchor || ludo);
   // Все вместе бросают кубики в начале раунда перудо — ходов по очереди сейчас нет.
   const rolling = room.status === 'playing' && !!perudo && (room.game?.awaiting.length ?? 0) > 0;
   const minPlayers = games[room.settings.gameId]?.minPlayers ?? 2;
@@ -50,8 +54,11 @@ export function RoomScreen({ room }: { room: RoomView }) {
     }
   };
 
+  const showCoach = !rolling && !(room.readyCheck && room.status !== 'playing');
+  const kickHandler = canEdit ? (id: string) => void api.kick(id).catch(ignore) : undefined;
+
   return (
-    <main className="room">
+    <main className={crownAnchor ? 'room room--crown-anchor' : ludo ? 'room room--ludo' : 'room'}>
       <header className="room-header">
         <button className="ghost" onClick={() => void api.leaveRoom().catch(ignore)}>
           {t.room.leave}
@@ -61,56 +68,56 @@ export function RoomScreen({ room }: { room: RoomView }) {
           {room.code} {copied ? '✓' : tg && telegramAppUrl ? '↗' : '⧉'}
         </button>
       </header>
-      <div className="hint-row">
-        <Hint id="leave" />
-        <Hint id="invite" />
-      </div>
+      {room.status !== 'playing' && (
+        <div className="hint-row">
+          <Hint id="leave" />
+          <Hint id="invite" />
+        </div>
+      )}
 
-      <Table
-        room={room}
-        myId={myId}
-        lastMatch={lastMatch}
-        onKick={canEdit ? (id) => void api.kick(id).catch(ignore) : undefined}
-      />
+      {crownAnchor ? (
+        <CrownAnchorControls
+          key={room.status}
+          room={room}
+          view={crownAnchor}
+          me={me}
+          myId={myId}
+          onKick={kickHandler}
+        />
+      ) : ludo ? (
+        <LudoControls room={room} view={ludo} me={me} myId={myId} />
+      ) : (
+        <Table room={room} myId={myId} lastMatch={lastMatch} onKick={kickHandler} />
+      )}
 
-      {/* Пока открыто окно комнаты ожидания или броска, подсказка обучения пряталась бы под ним. */}
-      {!rolling && !(room.readyCheck && room.status !== 'playing') && <Coach room={room} myId={myId} />}
+      {/* В обычных играх подсказка-наставник над кнопками хода; в «Короне и Якоре» и «Лудо» — под доской, чтобы не выталкивать поле за экран. */}
+      {!selfContainedBoard && showCoach && <Coach room={room} myId={myId} />}
 
-      <div className="actions">
-        {room.status === 'playing' && room.game?.currentPlayerId && (
-          <TimerBar
-            msLeft={room.game.msLeft}
-            total={ROOM_TIMEOUTS.turn}
-            label={myTurn ? t.room.yourTurn : t.room.turnOf(currentName ?? '—')}
-          />
-        )}
-        {room.status === 'playing' && crownAnchor && crownAnchor.phase === 'betting' && (
-          <TimerBar
-            msLeft={room.game?.msLeft ?? null}
-            total={ROOM_TIMEOUTS.bet}
-            label={crownAnchor.locked.includes(myId) ? t.flow.waitOthersTimer : t.crownAnchor.placeBetsTimer}
-          />
-        )}
-        {perudo && !rolling && <PerudoControls view={perudo} me={me} myTurn={myTurn} />}
-        {crownAnchor && <CrownAnchorControls key={room.status} view={crownAnchor} me={me} />}
-        {myTurn && room.game?.gameId === 'dice-high' && (
-          <button className="primary big" onClick={() => void api.roll().catch(ignore)}>
-            {t.room.roll}
-          </button>
-        )}
-        {myTurn && room.game?.gameId === 'dice-high' && <Hint id="roll" />}
-        {isHost && room.status !== 'playing' && !room.readyCheck && (
-          <button
-            className="primary big"
-            disabled={room.players.length < minPlayers}
-            onClick={() => void api.startGame().catch(ignore)}
-          >
-            {t.room.start}
-          </button>
-        )}
-        {isHost && room.status !== 'playing' && !room.readyCheck && <Hint id="start" />}
-        {!isHost && room.status !== 'playing' && !room.readyCheck && <p className="muted">{t.room.hostWillStart}</p>}
-      </div>
+      {(!selfContainedBoard || room.status !== 'playing') && (
+        <div className="actions">
+          {room.status === 'playing' && room.game?.currentPlayerId && (
+            <TimerBar
+              msLeft={room.game.msLeft}
+              total={ROOM_TIMEOUTS.turn}
+              label={myTurn ? t.room.yourTurn : t.room.turnOf(currentName ?? '—')}
+            />
+          )}
+          {perudo && !rolling && <PerudoControls view={perudo} me={me} myTurn={myTurn} />}
+          {isHost && room.status !== 'playing' && !room.readyCheck && (
+            <button
+              className="primary big"
+              disabled={room.players.length < minPlayers}
+              onClick={() => void api.startGame().catch(ignore)}
+            >
+              {t.room.start}
+            </button>
+          )}
+          {isHost && room.status !== 'playing' && !room.readyCheck && <Hint id="start" />}
+          {!isHost && room.status !== 'playing' && !room.readyCheck && <p className="muted">{t.room.hostWillStart}</p>}
+        </div>
+      )}
+
+      {selfContainedBoard && showCoach && <Coach room={room} myId={myId} />}
 
       {canEdit && !room.readyCheck && <HostPanel room={room} />}
 

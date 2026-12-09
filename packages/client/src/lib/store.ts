@@ -1,4 +1,4 @@
-import type { MatchRecord, MyProfile, RoomView } from '@gamedeck/shared';
+import type { CrownAnchorSymbol, MatchRecord, MyProfile, RoomView } from '@gamedeck/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Всё, что клиент знает о мире. Источник правды — сервер, здесь только последнее, что он прислал. */
@@ -10,6 +10,8 @@ export interface ClientState {
   room: RoomView | null;
   /** Итог последней партии с изменением рейтинга. */
   lastMatch: MatchRecord | null;
+  /** Лента последних бросков «Короны и Якоря» в текущей комнате (новейший — первый). */
+  crownAnchorHistory: Array<readonly [CrownAnchorSymbol, CrownAnchorSymbol, CrownAnchorSymbol]>;
   /** Короткое сообщение внизу экрана: ошибка или «вас исключили». */
   notice: string | null;
   /** https://t.me/<бот>/<приложение> из /api/config; null — приглашаем ссылкой на сайт. */
@@ -26,6 +28,7 @@ let state: ClientState = {
   profile: null,
   room: null,
   lastMatch: null,
+  crownAnchorHistory: [],
   notice: null,
   telegramAppUrl: null,
   chatWidget: false,

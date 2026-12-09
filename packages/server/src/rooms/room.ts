@@ -78,10 +78,10 @@ export interface MatchResult {
 }
 
 export const defaultSettings: RoomSettings = {
-  gameId: 'dice-high',
+  gameId: 'ludo',
   stake: 0,
   password: null,
-  maxPlayers: MAX_PLAYERS,
+  maxPlayers: games.ludo?.maxPlayers ?? MAX_PLAYERS,
 };
 
 /**
@@ -105,7 +105,15 @@ export class Room {
     /** Часы для таймеров. В тестах подставляем свои, чтобы не ждать по-настоящему. */
     private readonly clock: () => number = Date.now,
   ) {
-    this.settings = { ...defaultSettings, ...settings, password: settings.password || null };
+    const gameId = settings.gameId ?? defaultSettings.gameId;
+    const gameMax = games[gameId]?.maxPlayers ?? MAX_PLAYERS;
+    this.settings = {
+      ...defaultSettings,
+      ...settings,
+      gameId,
+      maxPlayers: Math.min(settings.maxPlayers ?? gameMax, gameMax),
+      password: settings.password || null,
+    };
     this.hostId = host.id;
     this.players.set(host.id, {
       id: host.id,
@@ -190,6 +198,8 @@ export class Room {
     this.assertHost(byId);
     if (this.status === 'playing') throw new AppError('GAME_IN_PROGRESS', 'Нельзя менять настройки во время игры');
     const next = { ...this.settings, ...patch };
+    const gameMax = games[next.gameId]?.maxPlayers ?? MAX_PLAYERS;
+    if (next.maxPlayers > gameMax) next.maxPlayers = gameMax;
     if ('password' in patch) next.password = patch.password || null;
     if (next.maxPlayers < this.players.size) {
       throw new AppError('TOO_MANY_PLAYERS', 'В комнате уже больше игроков, чем новый лимит');
@@ -283,7 +293,7 @@ export class Room {
     if (!this.game || this.status !== 'playing') throw new AppError('NO_GAME', 'Игра не идёт');
     try {
       const { module } = this.game;
-      // Ход проверяется схемой именно текущей игры: у перудо и «броска» разные ходы.
+      // Ход проверяется схемой именно текущей игры: у каждой игры свой набор действий.
       this.game.state = module.applyMove(this.game.state, byId, module.moveSchema.parse(move), rng);
     } catch (err) {
       if (err instanceof GameRuleError) throw new AppError(err.code, err.message);

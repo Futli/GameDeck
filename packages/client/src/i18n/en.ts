@@ -27,7 +27,7 @@ export const en: Messages = {
   },
 
   games: {
-    'dice-high': { title: 'Dice Roll', hint: 'Everyone rolls a die, the highest roll wins' },
+    ludo: { title: 'Ludo', hint: 'Wooden horse-racing board: race all four horses to the center' },
     perudo: { title: 'Perudo', hint: 'Dice under cups, bids on the whole table and “Liar!”' },
     'crown-anchor': { title: 'Crown & Anchor', hint: 'Bet coins on 6 symbols and roll three dice' },
   },
@@ -250,9 +250,10 @@ export const en: Messages = {
     },
     bettingTitle: 'Place your bets',
     bettingSoloTitle: 'Place your bet',
-    bettingSoloHint: 'Tap symbols on the board below',
     lockedCount: (done, total) => `Ready: ${done} of ${total}`,
     diceRoll: 'Rolled dice',
+    rolling: 'Rolling dice…',
+    historyLabel: 'History',
     playerWon: (name, coins) => `${name} won +${coins} ${pluralEn(coins, 'coin', 'coins')}`,
     playerLost: (name, coins) => `${name} lost ${coins} ${pluralEn(coins, 'coin', 'coins')}`,
     playerPush: (name) => `${name} broke even`,
@@ -272,6 +273,18 @@ export const en: Messages = {
     waitingOthers: 'Bet locked — waiting for the others…',
     noCoinsHint: 'No coins yet — get some in Lucky Dice on the home screen or roll without a bet',
     payoutRule: 'Payouts: 1 match — 1:1 · 2 — 2:1 · 3 — 3:1',
+  },
+
+  ludo: {
+    yourRoll: 'Your turn — roll the die',
+    pickHorse: 'Pick a horse on the board',
+    moveHorse: 'Move horse',
+    rolled: (n) => `Rolled ${n}`,
+    tapHighlighted: 'Tap a highlighted horse',
+    noMoves: (name, die) => `${name}: rolled ${die}, no moves`,
+    captured: (actor, victim) => `${actor} captured ${victim}’s horse! +1 roll`,
+    finishedHorse: (actor) => `${actor} reached the center!`,
+    bonusTurn: (actor) => `${actor} gets a bonus roll!`,
   },
 };
 

@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { rollD6 } from './dice-high.js';
-import { GameRuleError, type GameModule, type Rng } from './types.js';
+import { GameRuleError, rollD6, type GameModule, type Rng } from './types.js';
 
 /**
  * «Перудо» (оно же Dudo, «кубики лжеца»).

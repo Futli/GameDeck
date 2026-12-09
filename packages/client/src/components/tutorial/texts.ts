@@ -9,7 +9,7 @@ import { useLang, type Lang } from '../../i18n';
 export type TipId =
   | 'waiting-host'
   | 'waiting-guest'
-  | 'dice-high'
+  | 'ludo'
   | 'crown-anchor'
   | 'perudo-goal'
   | 'perudo-jokers'
@@ -63,11 +63,12 @@ const ru: Dictionary = {
         'подсказка появится здесь в каждой новой ситуации. Нажмите «Понятно», чтобы её убрать, ' +
         'а кнопка «?» вверху включает и выключает обучение.',
     },
-    'dice-high': {
-      title: 'Кто выше',
+    ludo: {
+      title: 'Как играть в Лудо',
       body: () =>
-        'Каждый по очереди бросает один кубик. Побеждает самое большое число. ' +
-        'Если у лидеров ничья, они перебрасывают между собой, пока не останется один.',
+        'Цель — первым провести всех 4 лошадок по кругу, вверх по своей цветной лестнице и в центр. ' +
+        'Из конюшни лошадка выходит на 1 или 6. Встав на клетку с чужой лошадкой, вы сбиваете её домой. ' +
+        'Шестёрка, сбитие или финиш дают дополнительный бросок.',
     },
     'crown-anchor': {
       title: 'Корона и Якорь',
@@ -167,11 +168,12 @@ const en: Dictionary = {
         'a tip appears here whenever something new happens. Tap “Got it” to hide it, ' +
         'and the “?” button at the top turns the tutorial on and off.',
     },
-    'dice-high': {
-      title: 'Dice Roll',
+    ludo: {
+      title: 'How to play Ludo',
       body: () =>
-        'Everyone rolls one die in turn. The highest number wins. ' +
-        'If the leaders tie, they re-roll among themselves until one is left.',
+        'Race all 4 of your horses around the track, up your colored stairway, and into the center. ' +
+        'Roll a 1 or 6 to leave the stable. Landing on an opponent’s horse sends it home. ' +
+        'Rolling a 6, capturing, or finishing earns a bonus roll.',
     },
     'crown-anchor': {
       title: 'Crown & Anchor',

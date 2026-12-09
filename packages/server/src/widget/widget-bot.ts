@@ -80,6 +80,18 @@ function isInviteRequest(text: string): boolean {
   return /^\/invite(@\w+)?$/.test(text) || Object.values(BOT_TEXTS).some((t) => t.keyboard.invite === text);
 }
 
+/**
+ * Telegram запретил боту присылать HTML-виджеты (например, 400 Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED).
+ * В этом случае бот не оставляет игрока без ответа, а сразу ведёт его к столу в Mini App.
+ */
+function isWidgetDisallowedError(error: unknown): boolean {
+  return (
+    error instanceof BotApiError &&
+    error.method === 'sendWidget' &&
+    /widget.*not.?allowed|widgets?.*disabled/i.test(error.description)
+  );
+}
+
 let cachedVersion: string | null = null;
 
 /**
@@ -256,8 +268,25 @@ export class WidgetBot {
 
     await this.ensureKeyboard(playerId, message.chat.id, lang);
     if (isInviteRequest(text)) await this.sendInvite(playerId, message.chat.id, lang);
-    else if (this.chatWidget) await this.sendWidget(playerId, message.chat.id, lang);
+    else if (this.chatWidget) await this.sendWidgetOrFallback(playerId, message.chat.id, lang);
     else await this.sendLuckInApp(message.chat.id, lang);
+  }
+
+  /**
+   * Попробовать прислать виджет в чат; если Telegram отклонил sendWidget (например, виджеты для
+   * обычных ботов всё ещё закрыты), сразу прислать кнопку в Mini App вместо тишины.
+   */
+  private async sendWidgetOrFallback(playerId: string, chatId: number, lang: BotLang): Promise<void> {
+    try {
+      await this.sendWidget(playerId, chatId, lang);
+    } catch (error) {
+      if (!isWidgetDisallowedError(error)) throw error;
+      this.options.log.warn(
+        { err: error, chatId },
+        'widget bot: Telegram rejected sendWidget, falling back to Mini App',
+      );
+      await this.sendLuckInApp(chatId, lang);
+    }
   }
 
   /**
@@ -406,6 +435,10 @@ export class WidgetBot {
         const done = await this.replaceOutdated(old, version);
         if (done) result[done]++;
       } catch (error) {
+        if (isWidgetDisallowedError(error)) {
+          log.warn({ err: error }, 'widget bot: Telegram rejected sendWidget, stopping outdated refresh');
+          break;
+        }
         // Не вышло (например, Telegram недоступен) — версия не отмечена, бот попробует после следующего старта.
         log.warn({ err: error, playerId: old.playerId }, 'widget bot: outdated widget was not replaced');
       }
